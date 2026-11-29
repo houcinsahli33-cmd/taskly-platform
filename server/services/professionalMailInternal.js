@@ -90,7 +90,7 @@ function createInternalGateway({transaction, profil, correspond, env = process.e
             if(!attachmentsEnabled)throw error('Pièces jointes indisponibles.',503);copyId(id);
             return transaction(async conn=>{const m=await own(conn,mailbox);return attachments.download(conn,m.user_id,id);});
         },
-        ...(notifications ? {redeemNotification:notifications.redeem,retryNotifications:notifications.retry} : {}),
+        ...(notifications ? {redeemNotification:notifications.redeem,retryNotifications:notifications.retry,enqueueNotification:notifications.enqueue,deliverNotification:notifications.deliver} : {}),
         async listCopies(mailbox, box, next, q='') {
             if(!foldersEnabled)throw error('Dossiers indisponibles.',503);
             if(!Object.hasOwn(filters,box)||typeof q!=='string'||q.length>100)throw error('Recherche invalide.',400);
