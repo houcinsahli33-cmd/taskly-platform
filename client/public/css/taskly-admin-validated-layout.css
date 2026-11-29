@@ -1,0 +1,80 @@
+/* Reference layouts, isolated to administrative Taskly Mail. */
+body[data-require-role="admin"] .tmv3-admin-page .tmv3-page-heading{position:relative;isolation:isolate;overflow:hidden;min-height:146px!important;padding:24px 220px 24px 24px!important;margin:0 0 20px!important;border-radius:20px!important;background:linear-gradient(115deg,#fff 35%,#e7faf2 74%,#8de0c2)!important}
+body[data-require-role="admin"] .tmv3-admin-page .tmv3-page-heading:after{content:"";position:absolute;right:25px;top:-15px;width:190px;height:180px;background:url('/images/taskly-mail-empty-compact.svg') center/contain no-repeat;z-index:-1;pointer-events:none}
+body[data-require-role="admin"] .tmv3-admin-page .tmv3-page-heading h1{font-size:clamp(1.8rem,2.7vw,2.75rem)!important;line-height:1.15!important}
+body[data-require-role="admin"] .tmv3-admin-page .tmv3-page-heading p{font-size:1rem!important;line-height:1.5;max-width:900px}
+body[data-require-role="admin"] .tmv3-admin-page .tmv3-chip{display:none}
+body[data-require-role="admin"] .tmv3-admin-page .tmv3-mail-icon{width:78px;height:78px;border-radius:22px;background:linear-gradient(140deg,#dbffeb,#aeeed3);border:1px solid #a6e4c9;box-shadow:inset 0 1px 2px #fff}
+body[data-require-role="admin"] .tmv3-admin-page .tmv3-admin-tabs{gap:18px!important;margin-bottom:24px;padding-bottom:12px!important}
+body[data-require-role="admin"] .tmv3-admin-page .tmv3-admin-tabs button{min-height:60px!important;padding:14px 25px!important;border-radius:16px!important;font-size:1rem!important;box-shadow:0 3px 10px #123e2d09}
+body[data-require-role="admin"] .tmv3-admin-page .tmv3-admin-tabs button[aria-selected=true]{background:linear-gradient(120deg,#00965f,#00623f)!important;box-shadow:0 5px 12px #00623f22,inset 0 0 0 1px #48c38c!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mailbox-overview{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:20px!important;margin:0 0 24px!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mb-count{position:relative;overflow:hidden;display:flex!important;align-items:center;gap:20px;min-height:126px!important;padding:22px!important;border:1px solid #c8ebdd!important;border-radius:22px!important;background:linear-gradient(120deg,#fff,#d4f7e5)!important;box-shadow:0 6px 20px #0a4b3310!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mb-count:nth-child(3){border-color:#f8e6c6!important;background:linear-gradient(120deg,#fff,#fff0d1)!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mb-count strong{font-size:2.5rem!important;line-height:1.1!important;color:#092c21}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mb-count div>span{font-size:.9375rem!important;line-height:1.5;color:#183b30}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mb-symbol{width:64px!important;height:64px!important;border-radius:20px!important;background:#d4f9e3;color:#087d3e;flex:0 0 64px}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mb-count:nth-child(3) .tmv3-mb-symbol{background:#fff1d0;color:#e4a000}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mb-symbol svg{width:34px!important;height:34px!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mb-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(160px,230px) minmax(160px,230px)!important;gap:18px!important;margin:0 0 24px!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mb-search{position:relative;grid-column:auto!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mb-search:before{content:"";position:absolute;left:18px;top:50%;transform:translateY(-50%);width:22px;height:22px;background:url('/images/icons/search_icon.svg') center/contain no-repeat;pointer-events:none}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mb-toolbar :is(input,select){box-sizing:border-box;width:100%!important;min-height:58px!important;padding:14px 18px!important;border:1px solid #cfdfd8!important;border-radius:17px!important;background-color:#fff!important;color:#183b30!important;font-size:.9375rem!important;box-shadow:0 5px 15px #123c2b08}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mb-search input{padding-left:54px!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes #professional-mail-pilot{border:1px solid #d8e7df!important;border-radius:22px!important;box-shadow:0 10px 28px #15402c0b!important;background:#fff}
+body[data-require-role="admin"] #tmv3-view-mailboxes #professional-mail-pilot>.panel-body{padding:18px!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv6-mailbox-bar{padding:0 0 18px!important;min-height:60px!important;gap:14px!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv6-mailbox-bar strong{font-size:1.35rem!important;font-weight:800!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv6-mailbox-bar>.tmv6-svg{width:36px;height:36px;padding:8px;border-radius:12px;background:#eef7f2;box-sizing:content-box}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv6-mailbox-bar .tmv6-action{min-height:50px;padding:12px 22px!important;font-size:.9375rem!important;border-radius:15px!important;background:linear-gradient(115deg,#009852,#006c40)!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes :is(.tmv6-table-head,.tmv9-mailbox-row>.panel-body){display:grid!important;grid-template-columns:minmax(230px,2.2fr) minmax(145px,1.2fr) 112px 86px minmax(150px,1.2fr) 140px!important;gap:14px!important;align-items:center!important;padding:14px 16px!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv6-table-head{min-height:50px!important;background:linear-gradient(100deg,#e4f8ed,#dcf4e8)!important;border-radius:13px!important;font-size:.875rem!important;color:#153c2b}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv9-mailbox-row>.panel-body{min-height:86px!important;border-bottom:1px solid #e7efea}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv9-col-address{position:relative;display:flex;align-items:center;gap:12px;font-size:.875rem!important;font-weight:750!important;overflow-wrap:anywhere}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv9-col-address:before{content:attr(data-initial);display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:14px;background:#c5f1dd;color:#085635;font-size:1.3rem;font-weight:800}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv9-col-profile{font-size:.9375rem!important;line-height:1.4}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv9-col-profile small{font-size:.8125rem!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes :is(.tmv9-col-status,.tmv9-col-access){font-size:.8125rem!important;padding:7px 10px!important;border-radius:99px!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv9-col-date{font-size:.8125rem!important;line-height:1.5;white-space:normal}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv9-col-actions{gap:7px!important;justify-content:flex-end!important;flex-wrap:nowrap!important}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv9-icon-button{width:40px!important;height:40px!important;min-width:40px!important;border-radius:11px!important;border-color:#c9dfd5;background:#fff}
+body[data-require-role="admin"] #tmv3-view-mailboxes .tmv9-icon-button.is-danger{background:#fff0f0;border-color:#ffcaca}
+/* Correct the reference chat geometry: one-line search and compact contact panel. */
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17-search .cw-search{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;width:auto!important;height:52px!important;min-height:52px!important;max-height:52px!important;padding:8px 38px 8px 14px!important;margin:2px 3px 16px!important}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17-query{display:block!important;flex:1 1 0!important;width:0!important;min-width:0!important;min-height:32px!important;max-height:32px!important;padding:0!important;margin:0!important;font-size:.875rem!important;line-height:1.4!important;border-radius:0!important}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17-search .cw-search>svg{flex:0 0 20px;width:20px;height:20px}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-grid{grid-template-columns:minmax(0,27fr) minmax(0,49fr) minmax(0,24fr);gap:14px}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-details{padding:20px 16px}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-details h2{font-size:1rem!important;line-height:1.4;gap:10px}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-person-block{padding:16px!important;min-height:0!important}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-profile-row{gap:12px!important;align-items:center}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-profile-row .cw-avatar{width:48px!important;height:48px!important;flex:0 0 48px!important}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-profile-row>div{min-width:0}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-profile-row strong{font-size:.9375rem!important}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .apv17-security summary{font-size:.8125rem!important}
+@media(max-width:1350px){body[data-require-role="admin"] #tmv3-view-mailboxes :is(.tmv6-table-head,.tmv9-mailbox-row>.panel-body){grid-template-columns:minmax(180px,2fr) minmax(100px,1fr) 100px 75px 125px 120px!important;gap:8px!important;padding:12px 8px!important}body[data-require-role="admin"] #tmv3-view-mailboxes .tmv9-icon-button{width:34px!important;height:34px!important;min-width:34px!important}body[data-require-role="admin"] #tmv3-view-mailboxes .tmv9-col-address:before{display:none}}
+@media(max-width:940px){body[data-require-role="admin"] #tmv3-view-mailboxes .tmv6-table-head{display:none!important}body[data-require-role="admin"] #tmv3-view-mailboxes .tmv9-mailbox-row>.panel-body{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important;padding:18px 10px!important}body[data-require-role="admin"] #tmv3-view-mailboxes .tmv9-col-address{grid-column:1/-1}body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mailbox-overview{gap:12px!important}body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mb-count{gap:12px;padding:16px!important}body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mb-toolbar{grid-template-columns:1fr 1fr!important}body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mb-search{grid-column:1/-1!important}}
+@container(max-width:980px){body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-grid{grid-template-columns:minmax(0,36fr) minmax(0,64fr)}}
+@container(max-width:700px){body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-grid{grid-template-columns:1fr}}
+@media(max-width:700px){body[data-require-role="admin"] .tmv3-admin-page .tmv3-page-heading{padding:20px!important;min-height:0!important}body[data-require-role="admin"] .tmv3-admin-page .tmv3-page-heading:after{display:none}body[data-require-role="admin"] .tmv3-admin-page .tmv3-mail-icon{width:52px;height:52px;flex:0 0 52px}body[data-require-role="admin"] #tmv3-view-mailboxes .tmv3-mailbox-overview{grid-template-columns:1fr!important}body[data-require-role="admin"] #tmv3-view-mailboxes .tmv9-col-actions{justify-content:flex-start!important}body[data-require-role="admin"] #tmv3-view-mailboxes .tmv6-mailbox-bar{flex-wrap:wrap!important}body[data-require-role="admin"] #tmv3-view-mailboxes .tmv6-mailbox-bar strong{font-size:1.1rem!important}}
+
+@container(min-width:981px){body[data-require-role="admin"] #tmv3-view-private-v17 #apv17.apv17-show-details .cw-grid{grid-template-columns:minmax(0,36fr) minmax(0,64fr)}}
+
+/* Final reference proportions, normalized to the admin content width. */
+@container(min-width:981px){body[data-require-role="admin"] #tmv3-view-private-v17 #apv17:not(.apv17-show-details) .cw-grid{grid-template-columns:minmax(0,.82fr) minmax(0,1.48fr) minmax(0,.83fr);gap:12px}}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-heading{min-height:110px;box-sizing:border-box;padding:20px 24px!important;margin-bottom:18px}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-thread-header{min-height:78px;padding:13px 14px!important}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-thread-actions .cw-icon-btn{width:40px;height:40px}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-thread-actions .cw-icon-btn:disabled{cursor:not-allowed}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-composer{padding:12px!important;gap:9px}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-person-block{padding:13px!important}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-profile-row .cw-avatar{width:56px!important;height:56px!important;flex:0 0 56px!important}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-profile-row strong{font-size:1rem!important}
+body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-bubble-meta{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:5px;font-size:.75rem;color:#71817a}
+@container(max-width:700px){body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-thread-header{min-height:68px;padding:10px 7px!important}body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-thread-actions .cw-icon-btn{width:31px;height:31px}body[data-require-role="admin"] #tmv3-view-private-v17 #apv17 .cw-composer{padding:9px 8px!important;gap:5px}}
+
+/* The video shows the compact mailbox shell as the main mail view. */
+body[data-require-role="admin"] #tmv6-admin-mail{margin-top:0!important}
+body[data-require-role="admin"] #tmv6-admin-mail .tm-premium-v2{height:clamp(520px,calc(100dvh - 160px),820px);min-height:520px}
+body[data-require-role="admin"] #tmv6-admin-mail .tm-admin-mail-status[hidden]{display:none!important}
+@media(max-width:700px){body[data-require-role="admin"] #tmv6-admin-mail .tm-premium-v2{height:auto;min-height:520px}}

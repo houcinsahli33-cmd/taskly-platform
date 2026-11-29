@@ -4,17 +4,19 @@
   const $ = id => document.getElementById(id);
   const etat = {statistiques:null, points:null, periode:'7j', generation:0, artisansEnAttente:null};
   const champs = [
-    ['Utilisateurs', 'totalUsers', 'Comptes enregistrés', '♧', ''],
-    ['Artisans', 'totalArtisans', 'Professionnels inscrits', '▣', ''],
-    ['Demandes', 'totalDemandes', 'Demandes publiées', '▤', 'blue'],
-    ['Signalements', 'totalSignalements', 'À surveiller', '⚑', 'red']
+    ['Utilisateurs', 'totalUsers', 'Comptes enregistrés', 'users', ''],
+    ['Artisans', 'totalArtisans', 'Professionnels inscrits', 'artisans', ''],
+    ['Demandes', 'totalDemandes', 'Demandes publiées', 'demandes', 'blue'],
+    ['Signalements', 'totalSignalements', 'À surveiller', 'signalements', 'red']
   ];
   const autres = [
-    ['Clients', 'totalClients', '♙'],
-    ['Services', 'totalServices', '▧'],
-    ['Avis', 'totalAvis', '✓'],
-    ['Tickets support', 'totalContactsSupport', '♧']
+    ['Clients', 'totalClients', 'clients'],
+    ['Services', 'totalServices', 'services'],
+    ['Avis', 'totalAvis', 'avis'],
+    ['Tickets support', 'totalContactsSupport', 'support']
   ];
+  const symbole = nom => `<svg class="overview-icon" aria-hidden="true" focusable="false"><use href="#overview-icon-${nom}"></use></svg>`;
+  const iconeParRole = new Map([['artisan', 'artisans'], ['client', 'clients']]);
   const entier = n => (n !== null && n !== undefined && n !== '' && Number.isSafeInteger(Number(n)) && Number(n) >= 0 ? Number(n) : null);
   const afficherNombre = n => entier(n) === null ? '—' : entier(n).toLocaleString('fr-FR');
   const texte = value => echapperHTML(String(value ?? ''));
@@ -26,21 +28,21 @@
     $('admin-stats-grid').setAttribute('aria-busy','false');
     $('admin-stats-grid').innerHTML = champs.map(([label, cle, description, icone, couleur]) => `
       <div class="overview-stat">
-        <div class="overview-stat-top"><span>${label}</span><span class="overview-stat-icon ${couleur}" aria-hidden="true">${icone}</span></div>
+        <div class="overview-stat-top"><span>${label}</span><span class="overview-stat-icon ${couleur}" aria-hidden="true">${symbole(icone)}</span></div>
         <strong>${afficherNombre(s?.[cle])}</strong>
         <small>${s?.[cle] == null ? 'Donnée indisponible' : description}</small>
       </div>`).join('');
-    $('overview-secondary-stats').innerHTML = autres.map(([label,cle,icone]) => `<div class="overview-secondary-item"><span><i aria-hidden="true">${icone}</i>${label}</span><strong>${afficherNombre(s?.[cle])}</strong></div>`).join('');
+    $('overview-secondary-stats').innerHTML = autres.map(([label,cle,icone]) => `<div class="overview-secondary-item"><span><i aria-hidden="true">${symbole(icone)}</i>${label}</span><strong>${afficherNombre(s?.[cle])}</strong></div>`).join('');
   }
 
   function afficherPriorites(s) {
     const items = [
-      {titre:'Signalements', desc:'Consulter les signalements reçus', nombre:s?.totalSignalements, lien:'reports', symbole:'⚑', couleur:''},
-      {titre:'Artisans à vérifier', desc:'Examiner les dossiers de vérification', nombre:etat.artisansEnAttente, lien:'verification', symbole:'◇', couleur:'amber'},
-      {titre:'Messages support', desc:'Accéder aux demandes d’assistance', nombre:s?.totalContactsSupport, lien:'contacts', symbole:'♧', couleur:'blue'}
+      {titre:'Signalements', desc:'Consulter les signalements reçus', nombre:s?.totalSignalements, lien:'reports', icone:'signalements', couleur:'red'},
+      {titre:'Artisans à vérifier', desc:'Examiner les dossiers de vérification', nombre:etat.artisansEnAttente, lien:'verification', icone:'verification', couleur:'amber'},
+      {titre:'Messages support', desc:'Accéder aux demandes d’assistance', nombre:s?.totalContactsSupport, lien:'contacts', icone:'messages', couleur:''}
     ];
     $('overview-priorities').innerHTML = items.map(i => `<a class="overview-priority" href="${i.lien}">
-      <span class="overview-priority-icon ${i.couleur}" aria-hidden="true">${i.symbole}</span>
+      <span class="overview-priority-icon ${i.couleur}" aria-hidden="true">${symbole(i.icone)}</span>
       <span class="overview-priority-label"><strong>${i.titre}</strong><small>${i.desc}</small></span>
       <span class="overview-priority-count" aria-label="${i.nombre == null ? 'Nombre indisponible' : afficherNombre(i.nombre)}">${afficherNombre(i.nombre)}</span>
     </a>`).join('');
@@ -52,7 +54,6 @@
     if (!Array.isArray(list) || !list.length) {cible.innerHTML='<p class="overview-loading">Aucune inscription pour le moment.</p>';return;}
     cible.innerHTML=`<table><thead><tr><th>Utilisateur</th><th>Rôle</th><th>Inscription</th><th>Statut</th></tr></thead><tbody>${list.slice(0,3).map(u => {
       const nom = `${String(u.prenom || '').trim()} ${String(u.nom || '').trim()}`.trim() || 'Utilisateur';
-      const initiales = `${(String(u.prenom || '').trim()[0] || String(u.nom || '').trim()[0] || '?')}${String(u.nom || '').trim()[0] || ''}`.toUpperCase();
       const bloque = u.statut_compte === 'bloque';
       const dossier = u.role === 'artisan' ? u.verification_statut : null;
       const statut = bloque ? 'Bloqué'
@@ -60,7 +61,7 @@
         : ({actif:'Actif',bloque:'Bloqué'}[u.statut_compte] || String(u.statut_compte || 'Inconnu'));
       const role = {artisan:'Artisan',client:'Client',admin:'Admin'}[u.role] || String(u.role || '—');
       const date = u.created_at ? formatDate(u.created_at) : '—';
-      return `<tr><td><span class="overview-person"><span class="overview-avatar" aria-hidden="true">${texte(initiales)}</span>${texte(nom)}</span></td><td>${texte(role)}</td><td>${texte(date)}</td><td><span class="overview-account-status ${bloque?'blocked':''}">${texte(statut)}</span></td></tr>`;
+      return `<tr><td><span class="overview-person"><span class="overview-avatar" aria-hidden="true">${symbole(iconeParRole.get(u.role) || 'users')}</span>${texte(nom)}</span></td><td>${texte(role)}</td><td>${texte(date)}</td><td><span class="overview-account-status ${bloque?'blocked':''}">${texte(statut)}</span></td></tr>`;
     }).join('')}</tbody></table>`;
   }
 

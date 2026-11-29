@@ -4,9 +4,11 @@
   "description": "Plateforme artisans-clients avec verification des comptes et moderation des artisans",
   "main": "index.js",
   "scripts": {
+    "local": "node scripts/start-local-review.js",
     "start": "node server/server.js",
     "dev": "node --watch server/server.js",
     "check": "node scripts/check-syntax.js",
+    "test:admin-sidebar": "node tests/admin-sidebar-uniqueness.test.js",
     "admin:create": "node scripts/create-admin.js",
     "db:migrate": "node scripts/migrate.js",
     "test": "node --test tests/*.test.js",
@@ -18,7 +20,10 @@
     "demo:apply": "node scripts/prepare-pfe-demo.js --apply",
     "db:diagnostic": "node scripts/diagnostic-pfe-db.js",
     "preview:check": "node scripts/check-preview-config.js",
-    "perf:budget": "node scripts/performance-budget.js"
+    "perf:budget": "node scripts/performance-budget.js",
+    "db:check:support": "node scripts/check-support-schema.js",
+    "db:migrate:support-v3": "node scripts/migrate-support-admin.js && node scripts/migrate.js migration_support_administration_v3.sql && node scripts/migrate.js migration_taskly_public_support_codes_v3.sql && node scripts/check-support-schema.js",
+    "smtp:check": "node scripts/check-smtp.js"
   },
   "keywords": [],
   "author": "",

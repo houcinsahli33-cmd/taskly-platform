@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const {createServiceThreads}=require('../server/services/tasklyMailServiceThreads');
@@ -54,12 +55,38 @@ test('V14: admin can select accounts by name instead of typing a user ID',()=>{
  assert.match(ui,/const uid=el\('select'/);
  assert.doesNotMatch(ui,/uid\.pattern='\[1-9\]/);
 });
-test('V14: administrative mailbox UI remains validated and errors can retry',()=>{
- const js=read('client/public/js/taskly-admin-mail-v10.js');
+test('V14: administrative mailbox retries a failed load and mounts the shared renderer once',async()=>{
+ const adapter=read('client/public/js/taskly-admin-mail-shared.js');
  const html=read('client/private/admin/taskly-mail.html');
- assert.match(js,/Réessayer/);
- assert.match(html,/taskly-admin-mail-v10\.js\?v=14/);
- assert.match(html,/tmv6-admin-mail/);
+ assert.match(html,/id="tmv6-admin-mail"/);
+ assert.match(html,/<script\b[^>]*src="\/js\/taskly-admin-mail-shared\.js(?:\?[^\"]*)?"/);
+
+ const requests=[],renders=[],events={};
+ const host={replaceChildren(section,status){this.section=section;this.status=status;}};
+ const document={readyState:'complete',getElementById:id=>id==='tmv6-admin-mail'?host:null,
+  createElement:tag=>({tag,setAttribute(){},append(_,child){this.button=child;},addEventListener(event,listener){this[event]=listener;}})};
+ const account={state:'active',address:'administration@taskly.dz'};
+ const window={utilisateurCourant:{role:'admin'},attendreSession:async()=>{},
+  addEventListener:(event,listener)=>{events[event]=listener;},
+  requeteAPI:async url=>{
+   requests.push(url);
+   if(requests.length===1)throw Error('Service momentanément indisponible');
+   return account;
+  },
+  afficherTasklyMailFolders:async(section,status,mailbox)=>renders.push({section,status,mailbox})};
+ vm.runInNewContext(adapter,{window,document});
+ await new Promise(setImmediate);
+ assert.match(host.status.textContent,/Service momentanément indisponible/);
+ assert.equal(host.status.hidden,false);
+ assert.equal(host.status.button.tag,'button');
+ assert.match(host.status.button.textContent,/R[ée]essayer/);
+ assert.equal(renders.length,0);
+
+ host.status.button.click();
+ await new Promise(setImmediate);
+ events['taskly:admin-mail-visible']();
+ assert.deepEqual(requests,Array(2).fill('/api/admin/taskly-mail-v10/mailbox'));
+ assert.deepEqual(renders,[{section:host.section,status:host.status,mailbox:account}]);
 });
 test('V14: automatic provisioning and client-artisan chat/LiveKit remain untouched by support',()=>{
  const support=read('server/services/tasklyMailServiceThreads.js');

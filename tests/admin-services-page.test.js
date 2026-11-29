@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const {preparerCadreAdmin} = require('../server/routes/workspacePages');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'client/private/admin/services.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'client/public/css/admin-services-page.css'), 'utf8');
@@ -16,7 +17,7 @@ function helpers() {
 }
 test('Services : barre latérale identique à Signalements et seul onglet Services actif',()=>{
   const signalements=fs.readFileSync(path.join(root,'client/private/admin/reports.html'),'utf8');
-  const getAside = x => x.match(/<aside class="admin-sidebar"[\s\S]*?<\/aside>/)?.[0];
+  const getAside = x => preparerCadreAdmin(x).match(/<aside class="admin-sidebar"[\s\S]*?<\/aside>/)?.[0];
   assert.ok(getAside(html));
   const parseSidebar=aside=>aside.replace(/class="active" aria-current="page" /g,'').replace(/ class="active"/g,'');
   assert.equal(parseSidebar(getAside(html)),parseSidebar(getAside(signalements)));

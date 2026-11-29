@@ -2,23 +2,25 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const {preparerCadreAdmin}=require('../server/routes/workspacePages');
 const root=path.resolve(__dirname,'..');
 const load=(p)=>fs.readFileSync(path.join(root,p),'utf8');
 const html=name=>load(`client/private/admin/${name}.html`);
 const ui=load('client/public/js/admin-three-pages.js');
 const integration=load('client/public/js/admin-settings.js');
 const css=load('client/public/css/admin-three-pages.css');
-const sidebar=html('verification').match(/<aside class="admin-sidebar"[\s\S]*?<\/aside>/)?.[0];
+const sidebar=preparerCadreAdmin(html('verification')).match(/<aside class="admin-sidebar"[\s\S]*?<\/aside>/)?.[0];
 function normalizeSidebar(text){return text.match(/<aside class="admin-sidebar"[\s\S]*?<\/aside>/)?.[0].replaceAll('class="active" aria-current="page" ','').replace(/\s+/g,' ').trim();}
 test('Trois rubriques distinctes, sidebar identique, onglet actif seulement',()=>{
  assert.ok(sidebar);
  for(const kind of ['site','account','admins']){
   const page=html(kind);
+  const cadre=preparerCadreAdmin(page);
   assert.match(page,new RegExp(`id="admin-${kind}"`));
   assert.match(page,new RegExp(`data-workspace-page="${kind}"`));
-  assert.equal((page.match(/aria-current="page"/g)||[]).length,1);
-  assert.ok(page.includes(`data-admin-tab="${kind}"`));
-  assert.equal(normalizeSidebar(page),normalizeSidebar(sidebar));
+  assert.equal((cadre.match(/aria-current="page"/g)||[]).length,1);
+  assert.ok(cadre.includes(`data-admin-tab="${kind}"`));
+  assert.equal(normalizeSidebar(cadre),normalizeSidebar(sidebar));
   assert.match(page,/\/css\/admin-three-pages\.css/);
   assert.match(page,/\/js\/admin-three-pages\.js/);
  }

@@ -14,48 +14,64 @@
   <link rel="stylesheet" href="/css/workspace-pro.css">
   <!-- La barre latérale réutilise EXACTEMENT la feuille de la page Utilisateurs. -->
   <link rel="stylesheet" href="/css/admin-users-page.css">
-  <link rel="stylesheet" href="/css/admin-overview-page.css">
+  <link rel="stylesheet" href="/css/admin-overview-page.css?v=icons-1">
   <script defer src="/js/api.js"></script>
   <script defer src="/js/auth.js"></script>
   <script defer src="/js/admin-dashboard.js"></script>
   <script defer src="/js/admin-settings.js"></script>
   <script defer src="/js/workspace-dialogs.js"></script>
-  <script defer src="/js/admin-overview-page.js"></script>
+  <script defer src="/js/admin-overview-page.js?v=icons-1"></script>
+<link rel="stylesheet" href="/css/admin-polish.css?v=2">
 </head>
 <body class="dashboard-page admin-users-page admin-overview-page" data-require-role="admin" data-workspace-page="overview">
 <main class="admin-layout">
-    <aside class="admin-sidebar" aria-label="Menu d’administration">
-      <svg class="taskly-svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-        <symbol id="nav-home" viewBox="0 0 24 24"><path d="m3 10 9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"></path></symbol>
-        <symbol id="nav-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6M17 15a5 5 0 0 1 4 5"></path></symbol>
-        <symbol id="nav-flag" viewBox="0 0 24 24"><path d="M5 22V4m0 1c4-3 7 3 12 0l2-1v12c-6 3-9-3-14 0"></path></symbol>
-        <symbol id="nav-headset" viewBox="0 0 24 24"><path d="M4 14v-4a8 8 0 0 1 16 0v4M4 14h3v6H5a3 3 0 0 1-3-3v-1a2 2 0 0 1 2-2Zm16 0h-3v6h2a3 3 0 0 0 3-3v-1a2 2 0 0 0-2-2ZM17 20c0 2-2 2-5 2"></path></symbol>
-        <symbol id="nav-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Zm-9 10 9 5 9-5M3 17l9 5 9-5"></path></symbol>
-        <symbol id="nav-shield" viewBox="0 0 24 24"><path d="m12 2 9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6z"></path></symbol>
-        <symbol id="nav-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M10 2h4l1 3 2 1 3-1 2 4-2 2v2l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2v-2L2 9l2-4 3 1 2-1z"></path></symbol>
-        <symbol id="nav-user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"></circle><path d="M4 22v-3a8 8 0 0 1 16 0v3z"></path></symbol>
-        <symbol id="nav-logout" viewBox="0 0 24 24"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5m5-5 4-4-4-4m-8 4h12"></path></symbol>
-      </svg>
-      <div class="admin-users-brand">
-        <p class="sidebar-title"><img src="/images/logo/taskly-logo.svg" alt="Taskly"><br>Administration</p>
-        <p class="admin-sidebar-subtitle">Espace privé · Projet de licence</p>
-      </div>
-      <nav class="side-nav admin-nav" aria-label="Navigation de l’administration">
-        <a class="active" aria-current="page" data-admin-tab="overview" href="overview"><svg aria-hidden="true"><use href="#nav-home"></use></svg><span>Vue d'ensemble</span></a>
-        <a data-admin-tab="users" href="users"><svg aria-hidden="true"><use href="#nav-users"></use></svg><span>Utilisateurs</span></a>
-        <a data-admin-tab="reports" href="reports"><svg aria-hidden="true"><use href="#nav-flag"></use></svg><span>Signalements</span></a>
-        <a data-admin-tab="contacts" href="contacts"><svg aria-hidden="true"><use href="#nav-headset"></use></svg><span>Support</span></a>
-        <a data-admin-tab="services" href="services"><svg aria-hidden="true"><use href="#nav-layers"></use></svg><span>Services</span></a>
-        <a data-admin-tab="verification" href="verification"><svg aria-hidden="true"><use href="#nav-shield"></use></svg><span>Artisans à vérifier</span></a>
-        <a data-admin-tab="site" id="tab-site" hidden href="site"><svg aria-hidden="true"><use href="#nav-settings"></use></svg><span>Paramètres du site</span></a>
-        <a data-admin-tab="account" href="account"><svg aria-hidden="true"><use href="#nav-user"></use></svg><span>Mon compte</span></a>
-        <a data-admin-tab="admins" id="tab-admins" href="admins"><svg aria-hidden="true"><use href="#nav-users"></use></svg><span>Administrateurs</span></a>
-        <button type="button" class="admin-nav-logout" data-logout><svg aria-hidden="true"><use href="#nav-logout"></use></svg><span>Déconnexion</span></button>
-      </nav>
-    </aside>
+
 
 
   <section class="admin-content">
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="overview-icon-definitions" aria-hidden="true" focusable="false">
+      <symbol id="overview-icon-users" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m4 0v-1a5 5 0 0 0-2.5-4.3M17 5.2a3 3 0 1 1 0 5.6"/>
+      </symbol>
+      <symbol id="overview-icon-artisans" viewBox="0 0 24 24">
+        <rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 14a23 23 0 0 0 18 0m-9-1v2"/>
+      </symbol>
+      <symbol id="overview-icon-demandes" viewBox="0 0 24 24">
+        <rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M11 11h5m-5 5h5M8 11h.01M8 16h.01"/>
+      </symbol>
+      <symbol id="overview-icon-signalements" viewBox="0 0 24 24">
+        <path d="M5 22V4c5-4 9 4 14 0v10c-5 4-9-4-14 0"/>
+      </symbol>
+      <symbol id="overview-icon-clients" viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>
+      </symbol>
+      <symbol id="overview-icon-services" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+      </symbol>
+      <symbol id="overview-icon-avis" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>
+      </symbol>
+      <symbol id="overview-icon-support" viewBox="0 0 24 24">
+        <path d="M3 14v-3a9 9 0 0 1 18 0v7a3 3 0 0 1-3 3h-4"/><rect x="3" y="11" width="4.5" height="7" rx="1.5"/><rect x="16.5" y="11" width="4.5" height="7" rx="1.5"/>
+      </symbol>
+      <symbol id="overview-icon-verification" viewBox="0 0 24 24">
+        <path d="M12 22c4.7-1.8 8-5.2 8-10V6l-8-4-8 4v6c0 4.8 3.3 8.2 8 10Z"/><path d="m9 12 2 2 4-4"/>
+      </symbol>
+      <symbol id="overview-icon-messages" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>
+      </symbol>
+      <symbol id="overview-icon-settings" viewBox="0 0 24 24">
+        <path d="M10 2h4l.7 2.6 1.8 1 2.6-.7 2 3.5-1.9 1.9v2.4l1.9 1.9-2 3.5-2.6-.7-1.8 1-.7 2.6h-4l-.7-2.6-1.8-1-2.6.7-2-3.5 1.9-1.9v-2.4L2.9 8.4l2-3.5 2.6.7 1.8-1Z"/>
+        <circle cx="12" cy="11.5" r="3"/>
+      </symbol>
+      <symbol id="overview-icon-download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+      </symbol>
+      <symbol id="overview-icon-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></symbol>
+      <symbol id="overview-icon-activity" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+      <symbol id="overview-icon-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/></symbol>
+    </svg>
     <header class="overview-topbar">
       <div>
         <h1>Vue d’ensemble</h1>
@@ -64,7 +80,7 @@
       <div class="overview-top-actions">
         <time id="overview-today" class="overview-date" aria-label="Date du jour">—</time>
         <button id="overview-export" type="button" class="overview-export" disabled title="Disponible lorsque les données sont chargées">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"></path></svg>
+          <svg class="overview-icon" aria-hidden="true" focusable="false"><use href="#overview-icon-download"></use></svg>
           Exporter le rapport
         </button>
       </div>
@@ -73,12 +89,12 @@
     <section class="admin-section active" id="admin-overview" aria-label="Tableau de bord administrateur">
       <div class="overview-hero">
         <div class="overview-hero-copy">
-          <span class="overview-kicker">● TABLEAU DE BORD ADMINISTRATEUR</span>
+          <span class="overview-kicker"><svg class="overview-icon" aria-hidden="true" focusable="false"><use href="#overview-icon-dot"></use></svg> TABLEAU DE BORD ADMINISTRATEUR</span>
           <h2>Bienvenue dans votre espace Taskly</h2>
           <p>Un aperçu clair de l’activité de la plateforme, des comptes inscrits et des éléments à suivre.</p>
         </div>
         <div class="overview-activity" aria-label="Inscriptions au cours des 7 derniers jours">
-          <div class="overview-activity-header"><strong>Activité de la plateforme</strong><span>↗</span></div>
+          <div class="overview-activity-header"><strong>Activité de la plateforme</strong><svg class="overview-icon" aria-hidden="true" focusable="false"><use href="#overview-icon-activity"></use></svg></div>
           <p>Inscriptions · 7 derniers jours</p>
           <div class="overview-activity-bars" id="overview-mini-bars" role="img" aria-label="Graphique des inscriptions récentes"></div>
         </div>
@@ -115,21 +131,21 @@
           <div id="overview-priorities" class="overview-priorities" aria-live="polite">
             <p class="overview-loading">Chargement…</p>
           </div>
-          <a class="overview-priorities-link" href="reports">Accéder à la gestion <span aria-hidden="true">→</span></a>
+          <a class="overview-priorities-link" href="reports">Accéder à la gestion <svg class="overview-icon" aria-hidden="true" focusable="false"><use href="#overview-icon-arrow"></use></svg></a>
         </article>
 
         <article class="overview-panel overview-latest-card">
-          <div class="overview-panel-header overview-latest-header"><h2>Derniers utilisateurs inscrits</h2><a href="users">Voir tous les utilisateurs <span aria-hidden="true">→</span></a></div>
+          <div class="overview-panel-header overview-latest-header"><h2>Derniers utilisateurs inscrits</h2><a href="users">Voir tous les utilisateurs <svg class="overview-icon" aria-hidden="true" focusable="false"><use href="#overview-icon-arrow"></use></svg></a></div>
           <div class="overview-latest-table" id="admin-latest-users" aria-live="polite"><p class="overview-loading">Chargement…</p></div>
         </article>
 
         <article class="overview-panel overview-links-card">
           <div class="overview-panel-header"><h2>Accès rapides</h2></div>
           <nav class="overview-quick-links" aria-label="Accès rapides à l’administration">
-            <a href="users"><span class="overview-quick-icon">♙</span><span><strong>Gestion des utilisateurs</strong><small>Rechercher, filtrer et gérer les comptes</small></span><span aria-hidden="true">→</span></a>
-            <a href="verification"><span class="overview-quick-icon">◇</span><span><strong>Vérification des artisans</strong><small>Valider les dossiers et les justificatifs</small></span><span aria-hidden="true">→</span></a>
-            <a href="contacts"><span class="overview-quick-icon">♧</span><span><strong>Messages support</strong><small>Répondre aux demandes d’assistance</small></span><span aria-hidden="true">→</span></a>
-            <a href="site" id="overview-site-link" hidden><span class="overview-quick-icon">⚙</span><span><strong>Paramètres du site</strong><small>Configurer les options de la plateforme</small></span><span aria-hidden="true">→</span></a>
+            <a href="users"><span class="overview-quick-icon"><svg class="overview-icon" aria-hidden="true" focusable="false"><use href="#overview-icon-users"></use></svg></span><span><strong>Gestion des utilisateurs</strong><small>Rechercher, filtrer et gérer les comptes</small></span><svg class="overview-icon overview-icon-arrow" aria-hidden="true" focusable="false"><use href="#overview-icon-arrow"></use></svg></a>
+            <a href="verification"><span class="overview-quick-icon amber"><svg class="overview-icon" aria-hidden="true" focusable="false"><use href="#overview-icon-verification"></use></svg></span><span><strong>Vérification des artisans</strong><small>Valider les dossiers et les justificatifs</small></span><svg class="overview-icon overview-icon-arrow" aria-hidden="true" focusable="false"><use href="#overview-icon-arrow"></use></svg></a>
+            <a href="contacts"><span class="overview-quick-icon"><svg class="overview-icon" aria-hidden="true" focusable="false"><use href="#overview-icon-messages"></use></svg></span><span><strong>Messages support</strong><small>Répondre aux demandes d’assistance</small></span><svg class="overview-icon overview-icon-arrow" aria-hidden="true" focusable="false"><use href="#overview-icon-arrow"></use></svg></a>
+            <a href="site" id="overview-site-link" hidden><span class="overview-quick-icon"><svg class="overview-icon" aria-hidden="true" focusable="false"><use href="#overview-icon-settings"></use></svg></span><span><strong>Paramètres du site</strong><small>Configurer les options de la plateforme</small></span><svg class="overview-icon overview-icon-arrow" aria-hidden="true" focusable="false"><use href="#overview-icon-arrow"></use></svg></a>
           </nav>
         </article>
       </div>

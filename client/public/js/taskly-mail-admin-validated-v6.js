@@ -26,12 +26,12 @@ fullTabs.forEach((tab,i)=>{
  tab.addEventListener('click',ev=>{ev.stopImmediatePropagation();chooseTab(i);},true);
  tab.addEventListener('keydown',ev=>{if(!['ArrowRight','ArrowLeft','Home','End'].includes(ev.key))return;ev.preventDefault();ev.stopImmediatePropagation();const j=ev.key==='Home'?0:ev.key==='End'?2:(i+(ev.key==='ArrowRight'?1:2))%3;chooseTab(j);fullTabs[j].focus();},true);
 });
-chooseTab(0);
+chooseTab(2);
 const metrics=document.querySelector('.tmv5-metrics');
 const metricsMap=['headset','mail','users','tools','check'];
 function decorateMetrics(){if(!metrics)return;metrics.querySelectorAll('.tmv5-metric-icon').forEach((e,i)=>{if(!e.querySelector('svg.tmv6-svg'))e.replaceChildren(ico(metricsMap[i]||'mail'));});}
 const search=document.querySelector('.tmv5-find-wrap .tmv5-icon');if(search)search.replaceChildren(ico('search'));
-const boxMap=['mail','check','clock'];document.querySelectorAll('.tmv3-mb-symbol').forEach((e,i)=>e.replaceChildren(ico(boxMap[i]||'mail')));
+const boxMap=['mail','check','clock','users'];document.querySelectorAll('.tmv3-mb-symbol').forEach((e,i)=>e.replaceChildren(ico(boxMap[i]||'mail')));
 const actionMap=['reply','archive','check'];
 function decorateActions(){document.querySelectorAll('.tmv5-actions button').forEach((b,i)=>{if(b.querySelector('svg.tmv6-svg'))return;const title=b.title||b.textContent;b.title=title;b.setAttribute('aria-label',title);b.replaceChildren(ico(actionMap[i%3]));});}
 const observer=new MutationObserver(()=>{decorateMetrics();decorateActions();});
@@ -49,6 +49,9 @@ if(mailboxes&&pilot){
  if(panel)panel.prepend(hd);
  const tableHead=E('div','tmv6-table-head');['Adresse e-mail','Profil / Compte','Statut','Accès','Date de demande','Actions'].forEach(t=>tableHead.append(E('span',null,t)));
  if(panel)panel.insertBefore(tableHead,mailboxes);
+ // Reuse the same controls and listeners in one compact toolbar.
+ const toolbar=document.querySelector('#tmv3-view-mailboxes .tmv3-mb-toolbar');
+ if(panel&&toolbar){toolbar.append(add);panel.insertBefore(toolbar,hd);}
 }
 // The V10 controller owns the administrative mailbox panel.
 // V6 keeps the approved tabs, icons, and mailbox-list layout only.

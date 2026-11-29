@@ -4,14 +4,13 @@
   'use strict';
   const iframe = document.getElementById('taskly-admin-content-frame');
   if (!iframe) return;
+  const titreRubrique = document.getElementById('taskly-admin-section');
   const pages = new Set(['overview','users','reports','contacts','services','verification','account','admins','site']);
  pages.add('taskly-mail');
   const pathMatch = location.pathname.match(/^(.*\/dashboard\/)([^/]+)$/);
   if (!pathMatch || !pages.has(pathMatch[2])) return;
   const base = pathMatch[1];
   let selected = location.pathname + location.search;
-  let observer = null;
-  let navigatedByParent = false;
   let lastDoc = null;
 
   const validated = input => {
@@ -34,11 +33,14 @@
   const currentPage = url => url.pathname.slice(base.length);
   const selectedNav = url => {
     const page = currentPage(url);
+    document.body.dataset.workspacePage = page;
     document.querySelectorAll('.admin-sidebar [data-admin-tab]').forEach(link => {
       const active = link.dataset.adminTab === page;
       link.classList.toggle('active',active);
       if (active) link.setAttribute('aria-current','page');
       else link.removeAttribute('aria-current');
+      const libelle = active && titreRubrique && link.querySelector('span')?.textContent;
+      if (libelle) titreRubrique.textContent = libelle.replace("d'ensemble","d’ensemble");
     });
   };
   const navigate = (input, historyAction='push') => {
@@ -49,8 +51,6 @@
     if(historyAction === 'replace' && clean !== selected) history.replaceState(null,'',clean);
     selected = clean;
     selectedNav(url);
-    navigatedByParent = true;
-    iframe.classList.remove('taskly-modal-visible');
     iframe.src = embedded(url);
     return true;
   };
@@ -59,22 +59,39 @@
     if(link.hasAttribute('download') || (link.target && link.target !== '_self')) return false;
     return true;
   };
-  document.querySelector('.admin-sidebar')?.addEventListener('click', event => {
-    const link = event.target.closest('a[data-admin-tab]');
+  const intercepterNavigation = (event,link) => {
     if(!link || !allowedClick(event,link)) return;
     const url = validated(link.href);
     if(!url) return;
     event.preventDefault();
     navigate(url);
-  });
-  const updateModal = doc => {
-    // Les dialogues natifs doivent couvrir l'intégralité de la fenêtre.
-    const open = !!doc.querySelector('dialog[open],.admin-review-modal:not([hidden]),.modal-backdrop.show,#reports-dialog-root:not([hidden]),#support-dialog-root:not([hidden])');
-    if(doc.body) doc.body.dataset.tasklyModal=open?'1':'0';
-    iframe.classList.toggle('taskly-modal-visible',open);
   };
+  document.querySelector('.admin-sidebar')?.addEventListener('click', event => {
+    intercepterNavigation(event,event.target.closest('a[data-admin-tab]'));
+  });
+  const accueil = document.getElementById('taskly-admin-home');
+  accueil?.addEventListener('click', event=>intercepterNavigation(event,accueil));
+
+  const nomAdmin = document.getElementById('taskly-admin-name');
+  const photoAdmin = document.getElementById('taskly-admin-photo');
+  function afficherProfil(user) {
+    if (user?.role!=='admin' || !nomAdmin || !photoAdmin) return;
+    nomAdmin.textContent = [user.prenom,user.nom].filter(Boolean).join(' ').trim() || 'Administrateur';
+    photoAdmin.hidden = true;
+    if (typeof user.photo_profil!=='string' || !user.photo_profil.trim()) return;
+    try {
+      const photo = new URL(user.photo_profil,location.href);
+      if (photo.origin!==location.origin || !['http:','https:'].includes(photo.protocol)) return;
+      photoAdmin.src = photo.href;
+      if (photoAdmin.complete && photoAdmin.naturalWidth) photoAdmin.hidden = false;
+    } catch (_) { /* Le pictogramme du compte reste visible. */ }
+  }
+  if (nomAdmin && photoAdmin) {
+    photoAdmin.addEventListener('load',()=>{photoAdmin.hidden=false;});
+    photoAdmin.addEventListener('error',()=>{photoAdmin.hidden=true;});
+    document.addEventListener('DOMContentLoaded',async()=>afficherProfil(await attendreSession()));
+  }
   iframe.addEventListener('load', () => {
-    if(observer){observer.disconnect();observer=null;}
     let doc, innerURL;
     try {doc = iframe.contentDocument; innerURL = new URL(iframe.contentWindow.location.href);}
     catch { location.assign(selected); return; }
@@ -91,7 +108,6 @@
     }
     if(!doc.querySelector('main.admin-layout > .admin-content')) {
       // Réponse de refus / session expirée : le serveur reste l'autorité.
-      iframe.classList.remove('taskly-modal-visible');
       return;
     }
     if(doc !== lastDoc) {
@@ -103,6 +119,11 @@
         event.preventDefault();
         navigate(url);
       },true);
+      if (nomAdmin) doc.addEventListener('taskly:admin-saved', event=>{
+        if (event.detail?.url==='/api/admin-settings/me') {
+          requeteAPI('/api/auth/me').then(({utilisateur})=>afficherProfil(utilisateur)).catch(()=>{});
+        }
+      });
       lastDoc=doc;
     }
     const clean=canonical(target);
@@ -112,12 +133,8 @@
       history.pushState(null,'',clean);
       selected=clean;
     }
-    if(navigatedByParent) navigatedByParent=false;
     selectedNav(target);
     document.title=doc.title || document.title;
-    updateModal(doc);
-    observer=new MutationObserver(() => updateModal(doc));
-    observer.observe(doc.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','class','style','aria-modal']});
   });
   addEventListener('popstate', () => navigate(location.href,'none'));
   const initial = validated(location.href);

@@ -2,6 +2,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "express",
+  "buildCommand": "npm run test:admin-sidebar",
   "functions": {
     "index.js": {
       "includeFiles": "client/**"

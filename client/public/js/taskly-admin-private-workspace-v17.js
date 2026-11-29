@@ -284,6 +284,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 container.clientHeight < 80;
 
             const fragment = document.createDocumentFragment();
+            let previousDay = null;
 
             for (const message of messages) {
                 const bubble = document.createElement("div");
@@ -294,6 +295,15 @@ document.addEventListener("DOMContentLoaded", async () => {
                 bubble.textContent = message.content;
 
                 if (adminDesign) {
+                    const sentAt = new Date(message.createdAt);
+                    if(message.createdAt && !Number.isNaN(sentAt.getTime()) && sentAt.toDateString() !== previousDay){
+                        previousDay = sentAt.toDateString();
+                        const separator = document.createElement("div");
+                        separator.className = "cw-date-separator";
+                        const today = new Date(), yesterday = new Date(); yesterday.setDate(today.getDate()-1);
+                        separator.textContent = previousDay === today.toDateString() ? "Aujourd'hui" : previousDay === yesterday.toDateString() ? "Hier" : sentAt.toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
+                        fragment.append(separator);
+                    }
                     const line = document.createElement("div");
                     line.className = "cw-message-line" + (message.own ? " mine" : "");
                     bubble.className = "cw-bubble";
@@ -302,9 +312,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                     bubble.replaceChildren(text);
                     const date = new Date(message.createdAt);
                     if (message.createdAt && !Number.isNaN(date.getTime())) {
-                        const time = document.createElement("small");
-                        time.textContent = date.toLocaleString("fr-FR", {day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
-                        bubble.append(time);
+                        const meta = document.createElement("div"); meta.className = "cw-bubble-meta";
+                        const time = document.createElement("time"); time.dateTime = date.toISOString();
+                        time.textContent = date.toLocaleTimeString("fr-FR", {hour:"2-digit",minute:"2-digit"});
+                        meta.append(time); bubble.append(meta);
                     }
                     if (copiedDesign && !message.own) { const avatar = $("avatar").cloneNode(true); avatar.removeAttribute("id"); avatar.className = "cw-avatar cw-message-avatar"; line.append(avatar); }
                     line.append(bubble); fragment.append(line);
@@ -321,7 +332,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         enableSend(true);
-        status("Conversation accessible sur cet appareil.");
+        status("");
 
         if(root.open &&
            document.visibilityState === "visible" &&
@@ -554,7 +565,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Admin only: the existing three tabs retain their own controller.
     // The V17 tab remains hidden until the authenticated API is available.
     if (adminDesign) {
-        const oldTabs = ["support", "mailboxes", "admin-mail"].map(k => document.getElementById("tmv3-tab-" + k));
+        const oldTabs = ["support", "mailboxes", "admin-mail"].map(k => document.getElementById("tmv3-tab-" + k)).filter(t => t && !t.hidden);
         const oldPanels = ["support", "mailboxes", "admin-mail"].map(k => document.getElementById("tmv3-view-" + k));
         const tabbar = privateTab.parentElement;
         if (oldTabs.every(Boolean) && oldPanels.every(Boolean) && tabbar) {

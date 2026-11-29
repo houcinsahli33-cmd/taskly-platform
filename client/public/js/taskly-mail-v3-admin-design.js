@@ -132,12 +132,12 @@
       if(toolbar)toolbar.append(profileLabel);
       let queued=false;
       function update(){queued=false;
-        const cards=Array.from(mbHost.children).filter(n=>n.nodeType===1&&!n.matches('[hidden]'));
+        const cards=Array.from(mbHost.children).filter(n=>n.nodeType===1&&n.classList.contains('tmv9-mailbox-row'));
         const lower=s=>String(s||'').toLocaleLowerCase('fr-FR');
         let approved=0,pending=0;
-        for(const card of cards){const raw=lower(card.textContent);const ok=/approuv[ée]e?|approved/i.test(raw);const wait=/en attente|pending|confirmation personnelle/i.test(raw)&&!ok;
+        for(const card of cards){const raw=lower(card.textContent);const ok=card.dataset.mailStatus?card.dataset.mailStatus==='approved_pending_provider':/approuv[ée]e?|approved/i.test(raw);const wait=card.dataset.mailStatus?['pending_confirmation','pending_admin'].includes(card.dataset.mailStatus):/en attente|pending|confirmation personnelle/i.test(raw)&&!ok;
           if(ok)approved++;else if(wait)pending++;
-          const filtered=!!mbSearch.value.trim()&&!raw.includes(lower(mbSearch.value.trim()))||(mbFilter.value==='approved'&&!ok)||(mbFilter.value==='pending'&&!wait)||(profileSelect.value==='client'&&!raw.includes('compte client'))||(profileSelect.value==='artisan'&&!raw.includes('profil artisan'));
+          const filtered=!!mbSearch.value.trim()&&!raw.includes(lower(mbSearch.value.trim()))||(mbFilter.value==='approved'&&!ok)||(mbFilter.value==='pending'&&!wait)||(profileSelect.value!=='all'&&card.dataset.profile!==profileSelect.value);
           card.hidden=filtered;
           if(!card.classList.contains('tmv5-mailbox-card')){
             card.classList.add('tmv5-mailbox-card');
@@ -146,6 +146,7 @@
             const access= /accès activé/i.test(raw)?'● Accès activé':/activation requise/i.test(raw)?'Activation requise':'État de la boîte à vérifier';box.append(el('span','tmv5-mailbox-pill tmv5-access-pill',access));card.append(box);
           }else{const badges=card.querySelector('.tmv5-mailbox-tags');if(badges){badges.children[0].textContent=ok?'✓ Approuvée':wait?'◷ En attente':'État à vérifier';}}
         }
+        if(typeof window!=='undefined'&&window.TasklyAdminMailboxPagination)window.TasklyAdminMailboxPagination.setRows(cards.filter(card=>!card.hidden),JSON.stringify([mbSearch.value,mbFilter.value,profileSelect.value]));
         [['all',cards.length],['approved',approved],['pending',pending]].forEach(([key,value])=>{const strong=document.querySelector('.tmv3-mb-count[data-metric="'+key+'"] strong');if(strong)strong.textContent=String(value);});
       }
       function schedule(){if(queued)return;queued=true;queueMicrotask(update);}

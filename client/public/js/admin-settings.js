@@ -18,7 +18,7 @@
       if($('admin-profile-email'))$('admin-profile-email').value=a.email||'';
       if($('admin-account-role'))$('admin-account-role').textContent=a.niveau==='principal'?'Administrateur principal':'Administrateur secondaire';
       const principal=a.niveau==='principal';
-      $('tab-admins').hidden=!principal;
+      if($('tab-admins'))$('tab-admins').hidden=!principal;
       if(principal&&$('admin-admins-list'))await chargerListeAdmins();
       if($('tab-site'))$('tab-site').hidden=!principal;
       document.dispatchEvent(new CustomEvent('taskly:admin-account-loaded',{detail:{compte:a}}));

@@ -19,9 +19,11 @@
   <link rel="stylesheet" href="/css/admin-integrated.css">
   <link rel="stylesheet" href="/css/admin-forms.css">
   <link rel="stylesheet" href="/css/admin-workspace.css">
-<link rel="stylesheet" href="/css/taskly-workspace-forms.css"><link rel="stylesheet" href="/css/workspace-pro.css"><link rel="stylesheet" href="/css/admin-users-page.css"><script defer src="/js/workspace-dialogs.js"></script><script defer src="/js/admin-users-page.js"></script></head>
+<link rel="stylesheet" href="/css/taskly-workspace-forms.css"><link rel="stylesheet" href="/css/workspace-pro.css"><link rel="stylesheet" href="/css/admin-users-page.css"><script defer src="/js/workspace-dialogs.js"></script><script defer src="/js/admin-users-page.js?v=reference-1"></script><link rel="stylesheet" href="/css/admin-polish.css?v=2">
+  <link rel="stylesheet" href="/css/admin-users-reference.css?v=4">
+</head>
 
-<body class="dashboard-page admin-users-page" data-require-role="admin" data-workspace-page="users">
+<body class="dashboard-page admin-users-page admin-users-reference" data-require-role="admin" data-workspace-page="users">
 
   <main class="admin-layout">
 
@@ -29,122 +31,77 @@
     <!-- MENU LATERAL ADMINISTRATEUR -->
     <!-- =============================== -->
 
-    <aside class="admin-sidebar" aria-label="Menu d’administration">
-      <svg class="taskly-svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-        <symbol id="nav-home" viewBox="0 0 24 24"><path d="m3 10 9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"></path></symbol>
-        <symbol id="nav-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6M17 15a5 5 0 0 1 4 5"></path></symbol>
-        <symbol id="nav-flag" viewBox="0 0 24 24"><path d="M5 22V4m0 1c4-3 7 3 12 0l2-1v12c-6 3-9-3-14 0"></path></symbol>
-        <symbol id="nav-headset" viewBox="0 0 24 24"><path d="M4 14v-4a8 8 0 0 1 16 0v4M4 14h3v6H5a3 3 0 0 1-3-3v-1a2 2 0 0 1 2-2Zm16 0h-3v6h2a3 3 0 0 0 3-3v-1a2 2 0 0 0-2-2ZM17 20c0 2-2 2-5 2"></path></symbol>
-        <symbol id="nav-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Zm-9 10 9 5 9-5M3 17l9 5 9-5"></path></symbol>
-        <symbol id="nav-shield" viewBox="0 0 24 24"><path d="m12 2 9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6z"></path></symbol>
-        <symbol id="nav-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M10 2h4l1 3 2 1 3-1 2 4-2 2v2l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2v-2L2 9l2-4 3 1 2-1z"></path></symbol>
-        <symbol id="nav-user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"></circle><path d="M4 22v-3a8 8 0 0 1 16 0v3z"></path></symbol>
-        <symbol id="nav-logout" viewBox="0 0 24 24"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5m5-5 4-4-4-4m-8 4h12"></path></symbol>
-      </svg>
-      <div class="admin-users-brand">
-        <p class="sidebar-title"><img src="/images/logo/taskly-logo.svg" alt="Taskly"><br>Administration</p>
-        <p class="admin-sidebar-subtitle">Espace privé · Projet de licence</p>
-      </div>
-      <nav class="side-nav admin-nav" aria-label="Navigation de l’administration">
-        <a data-admin-tab="overview" href="overview"><svg aria-hidden="true"><use href="#nav-home"></use></svg><span>Vue d'ensemble</span></a>
-        <a class="active" aria-current="page" data-admin-tab="users" href="users"><svg aria-hidden="true"><use href="#nav-users"></use></svg><span>Utilisateurs</span></a>
-        <a data-admin-tab="reports" href="reports"><svg aria-hidden="true"><use href="#nav-flag"></use></svg><span>Signalements</span></a>
-        <a data-admin-tab="contacts" href="contacts"><svg aria-hidden="true"><use href="#nav-headset"></use></svg><span>Support</span></a>
-        <a data-admin-tab="services" href="services"><svg aria-hidden="true"><use href="#nav-layers"></use></svg><span>Services</span></a>
-        <a data-admin-tab="verification" href="verification"><svg aria-hidden="true"><use href="#nav-shield"></use></svg><span>Artisans à vérifier</span></a>
-        <a data-admin-tab="site" id="tab-site" hidden href="site"><svg aria-hidden="true"><use href="#nav-settings"></use></svg><span>Paramètres du site</span></a>
-        <a data-admin-tab="account" href="account"><svg aria-hidden="true"><use href="#nav-user"></use></svg><span>Mon compte</span></a>
-        <a data-admin-tab="admins" id="tab-admins" href="admins"><svg aria-hidden="true"><use href="#nav-users"></use></svg><span>Administrateurs</span></a>
-        <button type="button" class="admin-nav-logout" data-logout><svg aria-hidden="true"><use href="#nav-logout"></use></svg><span>Déconnexion</span></button>
-      </nav>
-    </aside>
+
 
     <!-- =============================== -->
     <!-- CONTENU PRINCIPAL -->
     <!-- =============================== -->
 
-    <section class="admin-content"><h1 class="dashboard-section-title">Utilisateurs</h1>
-
-      <!-- EN-TETE -->
-
-      
-
-      <!-- =============================== -->
-      <!-- VUE D'ENSEMBLE -->
-      <!-- =============================== -->
-
-      
-
-      <!-- =============================== -->
-      <!-- UTILISATEURS -->
-      <!-- =============================== -->
-
-      <section class="admin-section active" id="admin-users">
+    <section class="admin-content">
+      <svg class="taskly-svg-sprite" width="0" height="0" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+        <symbol id="users-ui-group" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.5"/><path d="M2.5 21v-2.5A5.5 5.5 0 0 1 8 13h2a5.5 5.5 0 0 1 5.5 5.5V21zM16.5 4a3.5 3.5 0 1 1 0 7M18 14a5 5 0 0 1 4 4.9V21h-2.5"/></symbol>
+        <symbol id="users-ui-person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1z"/></symbol>
+        <symbol id="users-ui-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h6l1.5 2h3l1.5-2h6"/></symbol>
+        <symbol id="users-ui-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
+        <symbol id="users-ui-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18M8 14h.01m4 0h.01m4 0h.01M8 17h.01m4 0h.01"/></symbol>
+        <symbol id="users-ui-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+        <symbol id="users-ui-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7m-2-1v12h-5v-7h-4v7H5V9"/></symbol>
+        <symbol id="users-ui-block" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m6 18 12-12"/></symbol>
+        <symbol id="users-ui-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+        <symbol id="users-ui-file" viewBox="0 0 24 24"><path d="M13 21H5V3h9l4 4v5m-5-9v5h5m-9 4h4m-4 4h3"/><circle cx="17" cy="16" r="3"/><path d="m19 18 3 3"/></symbol>
+        <symbol id="users-ui-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+        <symbol id="users-ui-prev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+        <symbol id="users-ui-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+      </svg>
+      <header class="users-ref-heading">
+        <svg class="users-ui-icon" aria-hidden="true"><use href="#users-ui-group"></use></svg>
+        <div><h1 class="dashboard-section-title">Utilisateurs</h1><p>Gestion des comptes de la plateforme.</p></div>
+      </header>
+      <section class="users-ref-stats" aria-label="Statistiques des comptes">
+        <article><span class="users-ref-stat-icon"><svg class="users-ui-icon" aria-hidden="true"><use href="#users-ui-group"></use></svg></span><div><h2>Utilisateurs</h2><strong id="admin-users-stat-all">—</strong><p>Comptes enregistrés sur la plateforme</p></div></article>
+        <article><span class="users-ref-stat-icon"><svg class="users-ui-icon" aria-hidden="true"><use href="#users-ui-person"></use></svg></span><div><h2>Clients</h2><strong id="admin-users-stat-clients">—</strong><p>Utilisateurs avec un compte client</p></div></article>
+        <article><span class="users-ref-stat-icon"><svg class="users-ui-icon" aria-hidden="true"><use href="#users-ui-briefcase"></use></svg></span><div><h2>Artisans</h2><strong id="admin-users-stat-artisans">—</strong><p>Professionnels inscrits (artisans)</p></div></article>
+      </section>
+      <section class="admin-section active" id="admin-users" aria-labelledby="admin-users-heading">
         <div class="panel admin-users-panel">
           <div class="panel-header admin-users-panel-header">
-            <div><h2>Gestion des utilisateurs</h2><p>Consultez, filtrez et gérez les comptes utilisateurs de la plateforme Taskly.</p></div>
-            <span id="admin-users-count" class="admin-users-count" aria-live="polite">Chargement…</span>
+            <h2 id="admin-users-heading"><svg class="users-ui-icon" aria-hidden="true"><use href="#users-ui-group"></use></svg> Gestion des utilisateurs</h2>
+            <span id="admin-users-count" class="sr-only" aria-live="polite">Chargement…</span>
           </div>
           <div class="panel-body admin-users-panel-body">
             <div class="admin-users-toolbar" role="search" aria-label="Rechercher et filtrer les utilisateurs">
-              <label class="admin-users-search-field" for="admin-users-search"><span class="admin-users-field-label">Rechercher</span><span class="admin-users-search-input"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 5 5"></path></svg><input id="admin-users-search" type="search" placeholder="Rechercher un utilisateur…" maxlength="100" autocomplete="off"></span></label>
-              <div class="admin-users-status-field"><span class="admin-users-field-label" id="admin-users-status-label">Statut / suivi</span><div class="admin-users-status-options" role="group" aria-labelledby="admin-users-status-label">
+              <label class="admin-users-search-field" for="admin-users-search"><span class="sr-only">Rechercher par nom, prénom ou e-mail</span><span class="admin-users-search-input"><svg class="users-ui-icon" aria-hidden="true"><use href="#users-ui-search"></use></svg><input id="admin-users-search" type="search" placeholder="Rechercher un utilisateur (nom, e-mail…)" maxlength="100" autocomplete="off"></span></label>
+              <div class="admin-users-status-options" role="group" aria-label="Statut du compte ou suivi du dossier">
                 <button type="button" data-users-status="tous" class="is-selected" aria-pressed="true">Tous</button>
                 <button type="button" data-users-status="actif" aria-pressed="false">Actif</button>
                 <button type="button" data-users-status="bloque" aria-pressed="false">Bloqué</button>
                 <button type="button" data-users-status="non_traite" aria-pressed="false" title="Artisans dont le dossier est en attente de vérification">Non traité</button>
                 <button type="button" data-users-status="nouveau" aria-pressed="false" title="Inscrits au cours des 7 derniers jours">Nouveau</button>
-              </div></div>
+              </div>
               <label class="admin-users-select-field" for="admin-users-role"><span class="admin-users-field-label">Rôle</span><select id="admin-users-role"><option value="tous">Tous les rôles</option><option value="artisan">Artisans</option><option value="client">Clients</option><option value="admin">Administrateurs</option></select></label>
               <label class="admin-users-select-field" for="admin-users-sort"><span class="admin-users-field-label">Trier par</span><select id="admin-users-sort"><option value="recent">Inscription (plus récent)</option><option value="ancien">Inscription (plus ancien)</option><option value="nom">Nom (A–Z)</option></select></label>
             </div>
-            <p class="admin-users-filter-note">« Non traité » : dossiers artisans en attente. « Nouveau » : comptes inscrits depuis 7 jours.</p>
             <div id="admin-users-table" aria-live="polite" aria-busy="true"></div>
-            <div id="admin-users-pagination" class="admin-users-pagination" hidden><span id="admin-users-page-info"></span><div><button type="button" id="admin-users-previous" class="admin-users-page-button">← Précédent</button><button type="button" id="admin-users-next" class="admin-users-page-button">Suivant →</button></div></div>
           </div>
+          <nav id="admin-users-pagination" class="admin-users-pagination" aria-label="Pages des utilisateurs" hidden>
+            <span id="admin-users-page-info"></span>
+            <div class="users-ref-page-controls">
+              <button type="button" id="admin-users-previous" class="admin-users-page-button"><svg class="users-ui-icon" aria-hidden="true"><use href="#users-ui-prev"></use></svg> Précédent</button>
+              <span id="admin-users-page-numbers" class="users-ref-page-numbers"></span>
+              <button type="button" id="admin-users-next" class="admin-users-page-button">Suivant <svg class="users-ui-icon" aria-hidden="true"><use href="#users-ui-next"></use></svg></button>
+            </div>
+          </nav>
         </div>
       </section>
-
-      <!-- =============================== -->
-      <!-- SIGNALEMENTS -->
-      <!-- =============================== -->
-
-      
-
-      <!-- =============================== -->
-      <!-- SUPPORT -->
-      <!-- =============================== -->
-
-      
-
-      <!-- =============================== -->
-      <!-- SERVICES -->
-      <!-- =============================== -->
-
-      
-
-      <!-- =============================== -->
-      <!-- VERIFICATION DES ARTISANS -->
-      <!-- =============================== -->
-
-      
-
-      <!-- =============================== -->
-      
-<!-- MON COMPTE ADMINISTRATEUR -->
-      <!-- =============================== -->
-
-      
-
-      <!-- =============================== -->
-      <!-- GESTION DES ADMINISTRATEURS -->
-      <!-- =============================== -->
-
-      
-
     </section>
-
   </main>
+
+  <div id="admin-users-action-menu" class="users-ref-action-menu" popover="auto" role="group" aria-label="Actions du compte"></div>
+  <dialog id="admin-users-details" class="users-ref-details" aria-labelledby="admin-users-details-title">
+    <h2 id="admin-users-details-title">Informations du compte</h2>
+    <dl id="admin-users-details-content"></dl>
+    <form method="dialog"><button class="admin-users-page-button">Fermer</button></form>
+  </dialog>
 
   <!-- =============================== -->
   <!-- MODALE BLOCAGE UTILISATEUR -->

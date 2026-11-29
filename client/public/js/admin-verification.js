@@ -6,6 +6,7 @@ let requeteVerificationNumero = 0;
 let dossierActifId = null;
 let examenNumero = 0;
 let declencheurExamen = null;
+let arrierePlanExamen = null;
 const DOSSIERS_PAR_PAGE = 8;
 const verificationLabel = statut => ({
   en_attente:'En attente', a_completer:'Complément demandé', approuve:'Validé', refuse:'Refusé'
@@ -21,12 +22,16 @@ const initialesVerification = artisan => {
   const nom = String(artisan.nom || '').trim();
   return (prenom.slice(0,1)+nom.slice(0,1)).toUpperCase() || 'A';
 };
+const iconeVerification = nom => `<svg class="verify-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/images/icons/client-workspace-actions.svg#${nom}"></use></svg>`;
+const etatCompteVerification = statut => ({actif:'Compte actif', bloque:'Compte bloqué'})[statut] || 'État du compte non renseigné';
+
 function ligneHistorique(h) {
   const safe = echapperHTML;
-  return `<li class="review-history-item"><strong>${safe(verificationLabel(h.nouveau_statut))}</strong>
+  const icone = {approuve:'check',a_completer:'clock',refuse:'close'}[h.nouveau_statut] || 'paper';
+  return `<li class="review-history-item"><span class="verify-history-icon">${iconeVerification(icone)}</span><div><strong>${safe(verificationLabel(h.nouveau_statut))}</strong>
     <span> — ${safe(formatDateHeure(h.created_at))}</span>
     <p>Par ${safe([h.admin_prenom,h.admin_nom].filter(Boolean).join(' ') || 'Administrateur')}</p>
-    ${h.commentaire ? `<p class="muted">${safe(h.commentaire)}</p>` : ''}</li>`;
+    ${h.commentaire ? `<p class="muted">${safe(h.commentaire)}</p>` : ''}</div></li>`;
 }
 function selectionnerFiltreVerification(statut) {
   const select = document.getElementById('admin-verification-status');
@@ -114,7 +119,10 @@ function fermerDossierArtisan() {
   zone.hidden=true;
   zone.innerHTML='';
   document.body?.classList.remove('admin-review-open');
-  (declencheurExamen || document.getElementById('admin-verification-list')?.querySelector('[data-examine-artisan]'))?.focus?.();
+  if(arrierePlanExamen)arrierePlanExamen.inert=false;
+  arrierePlanExamen=null;
+  const bouton=declencheurExamen?.isConnected ? declencheurExamen : document.getElementById('admin-verification-list')?.querySelector('[data-examine-artisan]');
+  bouton?.focus?.({preventScroll:true});
   declencheurExamen=null;
 }
 function ouvrirFenetreExamen(artisan) {
@@ -122,22 +130,35 @@ function ouvrirFenetreExamen(artisan) {
   if(!zone)throw new Error('Fenêtre de vérification introuvable. Actualisez la page.');
   zone.hidden=false;
   document.body?.classList.add('admin-review-open');
-  const bloque=artisan.statut_compte==='bloque';
-  zone.innerHTML=`<div class="admin-review-backdrop" data-close-review="1"></div>
+  const safe=hVerification, icone=iconeVerification;
+  zone.innerHTML=`<div class="admin-review-backdrop" aria-hidden="true" data-close-review="1"></div>
     <section role="dialog" aria-modal="true" aria-labelledby="admin-review-title" class="admin-review-dialog">
       <header class="admin-review-dialog-header"><div><p class="verify-eyebrow">VÉRIFICATION PRIVÉE · DOSSIER #ART-${String(artisan.id).padStart(3,'0')}</p>
-      <div class="verify-dialog-heading"><span class="verify-modal-avatar">${hVerification(initialesVerification(artisan))}</span><div><h2 id="admin-review-title">Dossier de ${hVerification(nomComplet(artisan))}</h2>
-      <p>${hVerification(artisan.service_nom)} · ${hVerification(artisan.ville)} &nbsp; · &nbsp; ${bloque?'Compte bloqué':'Compte '+hVerification(artisan.statut_compte||'inconnu')} &nbsp; · &nbsp; ${hVerification(verificationLabel(artisan.verification_statut))}</p></div></div></div>
+      <div class="verify-dialog-heading"><span class="verify-modal-avatar" aria-hidden="true">${safe(initialesVerification(artisan))}</span><div><h2 id="admin-review-title">Dossier de ${safe(nomComplet(artisan))}</h2>
+      <ul class="verify-dialog-meta">
+        ${artisan.service_nom?`<li>${icone('paper')}${safe(artisan.service_nom)}</li>`:''}
+        ${artisan.ville?`<li>${icone('i-location')}${safe(artisan.ville)}</li>`:''}
+        <li class="${artisan.statut_compte==='bloque'?'verify-account-blocked':''}">${icone('i-user')}${safe(etatCompteVerification(artisan.statut_compte))}</li>
+        <li><span class="verify-badge ${safe(artisan.verification_statut)}">${safe(verificationLabel(artisan.verification_statut))}</span></li>
+      </ul></div></div></div>
       <button type="button" class="verify-header-close" data-close-review="1" aria-label="Fermer le dossier">×</button></header>
       <div id="admin-review-content" class="admin-review-dialog-content" role="status" aria-live="polite">Chargement des pièces et de l’historique…</div>
     </section>`;
-  zone.querySelector('button[data-close-review]')?.focus?.();
+  zone.querySelector('button[data-close-review]')?.focus?.({preventScroll:true});
+  arrierePlanExamen=document.querySelector?.('main.admin-layout');
+  if(arrierePlanExamen)arrierePlanExamen.inert=true;
   return zone;
 }
 function emailMasqueVerification(email) {
   const valeur=String(email||'');
   const ix=valeur.indexOf('@');
   return ix<0?'Non renseigné':valeur.slice(0,1)+'••••••'+valeur.slice(ix);
+}
+function tailleDocumentVerification(taille) {
+  const octets=Number(taille);
+  if(!Number.isFinite(octets)||octets<=0)return '';
+  const mega=octets>=1048576;
+  return `${new Intl.NumberFormat('fr-FR',{maximumFractionDigits:1}).format(octets/(mega?1048576:1024))} ${mega?'Mo':'Ko'}`;
 }
 async function ouvrirDossierArtisan(id,donneesArtisan=null) {
   id=Number(id);
@@ -153,7 +174,7 @@ async function ouvrirDossierArtisan(id,donneesArtisan=null) {
   try {
     const data=await requeteAPI(`/api/admin-verification/artisans/${id}/documents`);
     if(numero!==examenNumero||dossierActifId!==id)return;
-    const safe=hVerification;
+    const safe=hVerification, icone=iconeVerification;
     const documents=Array.isArray(data.documents)?data.documents:[];
     const support=Array.isArray(data.support)?data.support:[];
     const historique=Array.isArray(data.historique)?data.historique:[];
@@ -162,48 +183,68 @@ async function ouvrirDossierArtisan(id,donneesArtisan=null) {
       const did=Number(d.id);
       const type=String(d.media_type||'');
       const preview=type==='application/pdf'||type==='image/png'||type==='image/jpeg';
-      return `<div class="verify-document"><span class="verify-document-icon">${type==='application/pdf'?'PDF':'DOC'}</span><div class="verify-document-desc"><strong>${safe(d.original_name||'Justificatif')}</strong><small>${safe(d.type_document||'Document')} · ${safe(dateVerification(d.created_at))}</small></div><div class="verify-document-actions">
-      ${preview?`<a href="/api/admin-verification/documents/${did}?afficher=1" target="_blank" rel="noopener noreferrer" aria-label="Voir ${safe(d.original_name||'le document')}">Voir</a>`:''}
-      <a href="/api/admin-verification/documents/${did}" aria-label="Télécharger ${safe(d.original_name||'le document')}">Télécharger</a></div></div>`;
+      const libelle={diplome:'Diplôme',certificat:'Certificat',identite:'Pièce d’identité',qualification:'Justificatif de qualification'}[d.type_document]||'Document';
+      const details=[libelle,dateVerification(d.created_at),tailleDocumentVerification(d.taille)].filter(Boolean).join(' · ');
+      return `<div class="verify-document"><span class="verify-document-icon">${type==='application/pdf'?'PDF':preview?'IMG':'DOC'}</span><div class="verify-document-desc"><strong>${safe(d.original_name||'Justificatif')}</strong><small>${safe(details)}</small></div><div class="verify-document-actions">
+      ${preview?`<a href="/api/admin-verification/documents/${did}?afficher=1" target="_blank" rel="noopener noreferrer" aria-label="Voir ${safe(d.original_name||'le document')}">${icone('i-search')} Voir</a>`:''}
+      <a href="/api/admin-verification/documents/${did}" aria-label="Télécharger ${safe(d.original_name||'le document')}">${icone('paper')} Télécharger</a></div></div>`;
     }).join('');
-    const peutDecider=artisan.statut_compte!=='bloque'||artisan.verification_statut==='refuse';
+    const champsIdentite=[
+      ['i-user','Nom et prénom',nomComplet(artisan)],
+      ['i-mail','Adresse e-mail',emailMasqueVerification(artisan.email)],
+      ['paper','Métier déclaré',artisan.service_nom],
+      ['i-location','Ville',artisan.ville],
+      ['clock','Expérience déclarée',artisan.experience==null?'':`${Number(artisan.experience)} an(s)`],
+      ['clock','Date d’inscription',dateVerification(artisan.date_inscription||artisan.created_at)],
+      ['i-phone','Téléphone',artisan.telephone],
+      ['i-shield','État du compte',etatCompteVerification(artisan.statut_compte)]
+    ];
+    const notificationsAffichees=notifications.map(n=>{
+      const libelle={sent:'Envoyé',pending:'En attente',sending:'En cours',failed:'Échec'}[n.statut]||n.statut;
+      const indicateur={sent:'check',pending:'clock',sending:'clock',failed:'close'}[n.statut]||'i-mail';
+      const date=n.statut==='sent'&&n.sent_at?n.sent_at:n.created_at;
+      const relance=n.statut==='pending'||n.statut==='failed';
+      return `<li class="admin-review-notification"><span>${safe(dateVerification(date))} · ${safe(libelle)}</span>
+        ${relance?`<button type="button" data-notification-retry="${Number(n.id)}">Réessayer</button>`:''}<span class="verify-notification-icon ${safe(n.statut)}">${icone(indicateur)}</span></li>`;
+    }).join('');
     cible.removeAttribute('role');
+    cible.removeAttribute('aria-live');
     cible.innerHTML=`<div class="admin-review-layout">
       <div class="admin-review-evidence">
-        <section><h3>Identité et activité</h3><dl class="verify-details-grid">
-          <div><dt>Nom et prénom</dt><dd>${safe(nomComplet(artisan))}</dd></div>
-          <div><dt>Adresse e-mail</dt><dd title="Adresse masquée">${safe(emailMasqueVerification(artisan.email))}</dd></div>
-          <div><dt>Métier déclaré</dt><dd>${safe(artisan.service_nom||'Non renseigné')}</dd></div>
-          <div><dt>Ville</dt><dd>${safe(artisan.ville||'Non renseignée')}</dd></div>
-          <div><dt>Expérience déclarée</dt><dd>${Number(artisan.experience)||0} an(s)</dd></div>
-          <div><dt>Date d'inscription</dt><dd>${safe(dateVerification(artisan.date_inscription||artisan.created_at))}</dd></div>
-          <div><dt>Téléphone</dt><dd>${safe(artisan.telephone||'Non renseigné')}</dd></div>
-          <div><dt>État du compte</dt><dd>${safe(artisan.statut_compte||'Non renseigné')}</dd></div>
-        </dl>${artisan.description?`<p>${safe(artisan.description)}</p>`:''}${artisan.verification_commentaire?`<p>Dernier motif : ${safe(artisan.verification_commentaire)}</p>`:''}</section>
-        <section><h3>Diplômes et justificatifs <small> · ${documents.length} document${documents.length>1?'s':''} reçu${documents.length>1?'s':''}</small></h3>
+        <section><h3>${icone('i-user')} Identité et activité</h3><dl class="verify-details-grid">
+          ${champsIdentite.map(([pictogramme,label,valeur])=>`<div><dt><span class="verify-field-icon">${icone(pictogramme)}</span>${safe(label)}</dt><dd>${safe(valeur||'Non renseigné')}</dd></div>`).join('')}
+        </dl>${artisan.description?`<div class="verify-description">${icone('paper')}<p>${safe(artisan.description)}</p></div>`:''}${artisan.verification_commentaire?`<p class="verify-last-reason">Dernier motif : ${safe(artisan.verification_commentaire)}</p>`:''}</section>
+        <section><h3>${icone('paper')} <span>Diplômes et justificatifs <small>· ${documents.length} document${documents.length>1?'s':''} reçu${documents.length>1?'s':''}</small></span></h3>
           ${docList||'<p>Aucun justificatif transmis : validation impossible.</p>'}
-          <p class="verify-note">ⓘ Cette vérification est documentaire et manuelle. Elle ne constitue pas une certification officielle du diplôme ni de l'identité.</p>
+          <p class="verify-note">${icone('i-help')} <span>Cette vérification est documentaire et manuelle. Elle ne constitue pas une certification officielle du diplôme ni de l'identité.</span></p>
         </section>
-        <section><h3>Historique des décisions</h3><ol class="admin-review-history">${historique.map(ligneHistorique).join('')||'<li>Aucune décision antérieure sur ce dossier.</li>'}</ol></section>
-        ${support.length?`<section><h3>Support associé</h3>${support.map(s=>`<article class="review-support"><strong>Message #${Number(s.id)} · ${safe(dateVerification(s.created_at))}</strong><p style="white-space:pre-wrap">${safe(s.message)}</p><small>${safe(s.statut)}</small></article>`).join('')}</section>`:''}
+        <section><h3>${icone('clock')} Historique des décisions</h3><ol class="admin-review-history">${historique.map(ligneHistorique).join('')||'<li>Aucune décision antérieure sur ce dossier.</li>'}</ol></section>
+        ${support.length?`<section><h3>${icone('i-chat')} Support associé</h3>${support.map(s=>`<article class="review-support"><strong>Message #${Number(s.id)} · ${safe(dateVerification(s.created_at))}</strong><p>${safe(s.message)}</p><small>${safe(s.statut)}</small></article>`).join('')}</section>`:''}
       </div>
-      <aside class="admin-review-decision"><h3>Décision administrative</h3><p>Choisissez la suite à donner après l'examen des justificatifs.</p>
-        <form id="admin-decision-form" class="verify-decision-form">
-          <label class="verify-decision-option" data-option="approuve"><input type="radio" name="statut" value="approuve"><span><strong>✓ Valider le dossier</strong><small>Justificatifs examinés et acceptés · donne l'accès artisan</small></span></label>
-          <label class="verify-decision-option" data-option="a_completer"><input type="radio" name="statut" value="a_completer" checked><span><strong>◷ Demander un complément</strong><small>Informations ou documents manquants</small></span></label>
-          <label class="verify-decision-option" data-option="refuse"><input type="radio" name="statut" value="refuse"><span><strong>× Refuser le dossier</strong><small>Pièces insuffisantes ou non conformes · bloque le compte</small></span></label>
-          <label class="verify-comment-label" for="admin-decision-comment">Motif de la décision <span>· obligatoire pour refus ou complément</span>
-            <textarea id="admin-decision-comment" name="commentaire" maxlength="500" placeholder="Expliquez les documents à fournir ou la raison du refus..."></textarea></label>
+      <section class="admin-review-decision" aria-labelledby="verify-decision-title"><h3 id="verify-decision-title">${icone('i-shield')} Décision administrative</h3><p>Choisissez la suite à donner après l'examen des justificatifs.</p>
+        <form id="admin-decision-form" class="verify-decision-form" aria-labelledby="verify-decision-title">
+          <fieldset class="verify-decision-options"><legend class="sr-only">Décision sur le dossier</legend>
+            <label class="verify-decision-option" data-option="approuve"><input type="radio" name="statut" value="approuve"><span><strong>${icone('check')} Valider le dossier</strong><small>Justificatifs examinés et acceptés</small></span></label>
+            <label class="verify-decision-option" data-option="a_completer"><input type="radio" name="statut" value="a_completer" checked><span><strong>${icone('clock')} Demander un complément</strong><small>Informations ou documents manquants</small></span></label>
+            <label class="verify-decision-option" data-option="refuse"><input type="radio" name="statut" value="refuse"><span><strong>${icone('close')} Refuser le dossier</strong><small>Pièces insuffisantes ou non conformes · bloque le compte</small></span></label>
+          </fieldset>
+          <label class="verify-comment-label" for="admin-decision-comment"><strong>${icone('i-chat')} Motif de la décision</strong> <span id="verify-comment-hint">Obligatoire pour refus ou complément</span></label>
+          <textarea id="admin-decision-comment" name="commentaire" minlength="5" maxlength="500" required aria-describedby="verify-comment-hint" placeholder="Expliquez les documents à fournir ou la raison du refus…"></textarea>
           <label class="verify-notify-label"><input type="checkbox" name="notifier" checked>Informer l'artisan par e-mail</label>
-          ${!peutDecider?'<p>Ce compte est bloqué. Consultez son historique avant toute nouvelle décision.</p>':''}
-          <button class="verify-submit" type="submit">Confirmer la décision</button>
-          <p class="verify-modal-status" id="admin-decision-info" role="status" aria-live="polite">La décision sera enregistrée avec la date et l'identité de l'administrateur.</p>
+          ${artisan.statut_compte==='bloque'?'<p>Un blocage indépendant de la vérification du dossier reste en vigueur.</p>':''}
+          <button class="verify-submit" type="submit">${icone('i-send')} Confirmer la décision</button>
+          <div class="verify-decision-message">${icone('i-help')}<p class="verify-modal-status" id="admin-decision-info" role="status" aria-live="polite">La décision sera enregistrée avec la date et l'identité de l'administrateur.</p></div>
         </form>
-        <div class="verify-secondary"><h3>Notifications</h3>
-        ${notifications.map(n=>`<div class="admin-review-notification">${safe(dateVerification(n.created_at))} · ${safe(({sent:'Envoyé',pending:'En attente',sending:'En cours',failed:'Échec'})[n.statut]||n.statut)} ${n.statut==='pending'||n.statut==='failed'?`<button type="button" data-notification-retry="${Number(n.id)}">Réessayer</button>`:''}</div>`).join('')||'<p>Aucune notification.</p>'}</div>
-      </aside>
+        <div class="verify-secondary"><h3>${icone('i-mail')} Notifications</h3><ul>${notificationsAffichees||'<li>Aucune notification.</li>'}</ul></div>
+      </section>
     </div>`;
     const formulaire=cible.querySelector('#admin-decision-form');
+    formulaire?.addEventListener('change',event=>{
+      if(event.target.name!=='statut')return;
+      const motifRequis=formulaire.elements.statut.value!=='approuve';
+      formulaire.elements.commentaire.required=motifRequis;
+      formulaire.elements.commentaire.minLength=motifRequis?5:0;
+    });
     formulaire?.addEventListener('submit',async event=>{
       event.preventDefault();
       if(dossierActifId!==id)return;
@@ -211,12 +252,13 @@ async function ouvrirDossierArtisan(id,donneesArtisan=null) {
       const commentaire=formulaire.elements.commentaire.value.trim();
       const notifier=formulaire.elements.notifier?.checked!==false;
       const info=cible.querySelector('#admin-decision-info');
+      const bouton=formulaire.querySelector('button[type=submit]');
+      if(bouton.disabled)return;
       if(commentaire.length>500||(statut!=='approuve'&&commentaire.length<5)){
         info.textContent='Motif obligatoire de 5 à 500 caractères pour refuser ou demander un complément.';
         return;
       }
       if(!window.confirm?.(`Confirmer la décision « ${verificationLabel(statut)} » pour ${nomComplet(artisan)} ?`))return;
-      const bouton=formulaire.querySelector('button[type=submit]');
       bouton.disabled=true;
       info.textContent='Enregistrement de la décision…';
       try{
@@ -226,7 +268,8 @@ async function ouvrirDossierArtisan(id,donneesArtisan=null) {
         await chargerArtisansVerification();
         if(dossierActifId===id){
           const misAJour=artisansVerification.find(a=>Number(a.id)===id);
-          await ouvrirDossierArtisan(id,misAJour||{...artisan,verification_statut:statut,verification_commentaire:commentaire});
+          await ouvrirDossierArtisan(id,misAJour||{...artisan,verification_statut:statut,verification_commentaire:commentaire,statut_compte:retour.statutCompte||artisan.statut_compte});
+          if(typeof afficherToast==='function')afficherToast(retour.message||'Décision enregistrée.');
         }
         if(typeof chargerUtilisateursAdmin==='function')chargerUtilisateursAdmin();
       }catch(e){info.textContent=e.message||'Décision impossible.';}

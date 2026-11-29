@@ -1,7 +1,6 @@
-/* Feuille chargee uniquement dans une rubrique integree.
-   Le menu interne reste a sa place pour conserver les dimensions originales.
-   Le vrai menu visible et cliquable demeure dans la page parente. */
-body[data-taskly-embed="1"]:not([data-taskly-modal="1"]) .admin-sidebar {
-  visibility: hidden !important;
-  pointer-events: none !important;
+/* The parent grid already reserves the sidebar space. Embedded views only have content. */
+body.dashboard-page[data-require-role="admin"].admin-users-page[data-taskly-embed="1"] > .admin-layout {
+  display: block;
+  min-width: 0;
+  min-height: 100dvh;
 }

@@ -87,11 +87,14 @@ test('Vue ensemble : API valide la période et garde la panne de vérification i
 });
 
 test('Vue ensemble : barre latérale identique à Utilisateurs, API protégée',()=>{
+  const {preparerCadreAdmin}=require('../server/routes/workspacePages');
   const html=fs.readFileSync(path.join(root,'client/private/admin/overview.html'),'utf8');
   const users=fs.readFileSync(path.join(root,'client/private/admin/users.html'),'utf8');
+  const overviewShell=preparerCadreAdmin(html);
+  const usersShell=preparerCadreAdmin(users);
   for(const p of ['overview','users','reports','contacts','services','verification','site','account','admins']){
-    assert.match(html,new RegExp('data-admin-tab="'+p+'"'));
-    assert.match(users,new RegExp('data-admin-tab="'+p+'"'));
+    assert.match(overviewShell,new RegExp('data-admin-tab="'+p+'"'));
+    assert.match(usersShell,new RegExp('data-admin-tab="'+p+'"'));
   }
   assert.match(html,/href="\/css\/admin-users-page\.css"/);
   assert.match(html,/class="dashboard-page admin-users-page admin-overview-page"/);

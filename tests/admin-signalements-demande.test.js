@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
+const {preparerCadreAdmin}=require('../server/routes/workspacePages');
 const root=path.join(__dirname,'..');
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
 
@@ -60,7 +61,7 @@ test('Signalements : Voir les détails expose les vrais statuts, motif et histor
 test('Signalements : page indépendante, même barre latérale, route protégée',()=>{
  const page=read('client/private/admin/reports.html');
  const users=read('client/private/admin/users.html');
- const nav = text=>text.match(/<aside class="admin-sidebar"[\s\S]*?<\/aside>/)?.[0];
+ const nav = text=>preparerCadreAdmin(text).match(/<aside class="admin-sidebar"[\s\S]*?<\/aside>/)?.[0];
  const nettoyerNavigation = html => nav(html).replace(/\s*class="active" aria-current="page"/g,'');
  assert.equal(nettoyerNavigation(page),nettoyerNavigation(users));
  assert.match(page,/admin-reports-page\.js/);

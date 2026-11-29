@@ -7,7 +7,7 @@
   const priorites = {haute:'Haute',moyenne:'Moyenne',basse:'Basse'};
   const demandesStatuts = {en_attente:'En attente',acceptee:'Acceptée',refusee:'Refusée',annulee:'Annulée',terminee:'Terminée'};
   const etat = {page:1,pages:1,limite:6,total:0,statut:'tous',priorite:'toutes',tri:'recent',recherche:'',sequence:0,dossier:null,detailsOuverts:false};
-  let rechercheTimer,retourFocus;
+  let rechercheTimer,retourFocus,sequenceDossier=0;
 
   const nom = (obj,prefixe='') => [obj?.[prefixe+'prenom'],obj?.[prefixe+'nom']].filter(Boolean).join(' ')||'Non précisé';
   const initiales = obj => (String(obj?.prenom||'?').charAt(0)+String(obj?.nom||'').charAt(0)).toUpperCase();
@@ -46,7 +46,7 @@
     </tr>`;
   }
   function construireTableau(lignes) {
-    if (!lignes.length) return '<div class="reports-empty">Aucun signalement pour ces critères. Modifiez vos filtres pour élargir la recherche.</div>';
+    if (!lignes.length) return '<div class="reports-empty"><span class="reports-empty-art" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#nav-flag"></use></svg></span><h3>Aucun signalement pour ces filtres</h3><p>Il n’y a actuellement aucun signalement correspondant à vos critères de recherche et de filtrage.</p><button type="button" class="reports-reset" data-report-reset><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#reports-filter"></use></svg>Modifier les filtres pour élargir la recherche</button></div>';
     return `<table class="reports-table"><thead><tr><th>Signalement</th><th>Signalé par</th><th>Utilisateur signalé</th><th>Demande liée</th><th>Priorité</th><th>Statut</th><th>Actions</th></tr></thead><tbody>${lignes.map(ligne).join('')}</tbody></table>`;
   }
   async function charger() {
@@ -63,6 +63,7 @@
       etat.total=Math.max(0,Number(data.total)||0);
       adminSignalements=signalements;
       cible.innerHTML=construireTableau(signalements);
+      cible.tabIndex=signalements.length?0:-1;
       for(const statut of ['total','nouveau','non_traite','en_cours','traite']){
         const total=Number(data.compteurs?.[statut]);
         el('reports-'+statut).textContent=Number.isFinite(total)?String(total):'—';
@@ -76,6 +77,7 @@
     } catch(err) {
       if(numero!==etat.sequence)return;
       cible.innerHTML=`<div class="reports-error" role="alert">${e(err.message||'Impossible de charger les signalements.')}</div>`;
+      cible.tabIndex=-1;
       el('reports-range').textContent='Données indisponibles';
       el('reports-page-label').textContent='Page —';
       el('reports-prev').disabled=true;
@@ -154,6 +156,7 @@
     </div>`;
   }
   function fermer() {
+    sequenceDossier++;
     const root=el('reports-dialog-root');
     root.hidden=true;root.innerHTML='';document.body.classList.remove('reports-dialog-open');etat.dossier=null;
     retourFocus?.focus?.();
@@ -166,34 +169,52 @@
     root.querySelector('.reports-dialog-close')?.focus();
   }
   async function examiner(id) {
+    const sequence=++sequenceDossier;
     retourFocus=document.activeElement;
     const root=el('reports-dialog-root');
     root.hidden=false;root.innerHTML='<div class="reports-dialog reports-loading" role="status">Chargement du dossier…</div>';
     document.body.classList.add('reports-dialog-open');
-    try {etat.detailsOuverts=false;afficherFenetre(await requeteAPI(`/api/admin/signalements/${id}`));}
-    catch(err) {root.innerHTML=`<div class="reports-dialog reports-loading"><p role="alert">${e(err.message)}</p><button class="reports-examine" type="button" data-report-close>Fermer</button></div>`;}
+    try {
+      const data=await requeteAPI(`/api/admin/signalements/${id}`);
+      if(sequence!==sequenceDossier)return;
+      etat.detailsOuverts=false;
+      afficherFenetre(data);
+    } catch(err) {
+      if(sequence!==sequenceDossier)return;
+      root.innerHTML=`<div class="reports-dialog reports-loading"><p role="alert">${e(err.message)}</p><button class="reports-examine" type="button" data-report-close>Fermer</button></div>`;
+      root.querySelector('[data-report-close]')?.focus();
+    }
   }
   async function modifier(changements) {
     const id=identifiant(etat.dossier?.signalement?.id);
     if(!id)return;
+    const sequence=sequenceDossier;
     const root=el('reports-dialog-root');
-    root.querySelectorAll('button,select').forEach(b=>b.disabled=true);
+    const controles=root.querySelectorAll('button:not([disabled]):not([data-report-close]),select:not([disabled])');
+    controles.forEach(b=>b.disabled=true);
     try {
       await requeteAPI(`/api/admin/signalements/${id}`,{method:'PATCH',body:JSON.stringify(changements)});
-      const donnees=await requeteAPI(`/api/admin/signalements/${id}`);
-      afficherFenetre(donnees);
-      feedback('Modification enregistrée.');
+      if(sequence===sequenceDossier){
+        const donnees=await requeteAPI(`/api/admin/signalements/${id}`);
+        if(sequence===sequenceDossier){
+          afficherFenetre(donnees);
+          feedback('Modification enregistrée.');
+        }
+      }
       await charger();
-    }catch(err){root.querySelectorAll('button,select').forEach(b=>b.disabled=false);feedback(err.message,true);}
+    }catch(err){
+      controles.forEach(b=>b.disabled=false);
+      if(sequence===sequenceDossier)feedback(err.message,true);
+    }
   }
   async function notifier(form) {
     const id=identifiant(etat.dossier?.signalement?.id);if(!id)return;
+    const sequence=sequenceDossier;
     const bouton=form.querySelector('button[type="submit"]');bouton.disabled=true;
     try {
       const resultat=await requeteAPI(`/api/admin/signalements/${id}/notifier`,{method:'POST',body:JSON.stringify({sujet:el('reports-mail-subject').value.trim(),corps:el('reports-mail-body').value.trim()})});
-      etat.dossier=await requeteAPI(`/api/admin/signalements/${id}`);
-      feedback(resultat.message||'E-mail envoyé.');
-    }catch(err){feedback(err.message,true);} finally{bouton.disabled=false;}
+      if(sequence===sequenceDossier)feedback(resultat.message||'E-mail envoyé.');
+    }catch(err){if(sequence===sequenceDossier)feedback(err.message,true);} finally{bouton.disabled=false;}
   }
   async function bloquerClient(id) {
     if(!etat.dossier?.correspondance?.confirme)return feedback('Identité non confirmée, blocage indisponible.',true);
@@ -201,15 +222,22 @@
     const motif=window.prompt('Motif obligatoire du blocage du client (5 à 500 caractères) :');
     if(motif===null)return;
     if(motif.trim().length<5||motif.trim().length>500)return feedback('Motif invalide : 5 à 500 caractères.',true);
+    const sequence=sequenceDossier;
+    const numero=etat.dossier.signalement.id;
     try {
       await requeteAPI(`/api/admin/users/${id}/bloquer`,{method:'PUT',body:JSON.stringify({motifBlocage:motif.trim()})});
-      const numero=etat.dossier.signalement.id;
-      afficherFenetre(await requeteAPI(`/api/admin/signalements/${numero}`));
-      feedback('Compte client bloqué avec motif.');charger();
-    }catch(err){feedback(err.message,true);}
+      if(sequence===sequenceDossier){
+        const donnees=await requeteAPI(`/api/admin/signalements/${numero}`);
+        if(sequence===sequenceDossier){
+          afficherFenetre(donnees);
+          feedback('Compte client bloqué avec motif.');
+        }
+      }
+      charger();
+    }catch(err){if(sequence===sequenceDossier)feedback(err.message,true);}
   }
   function initialiser() {
-    el('reports-year').textContent=`▣  Tableau de suivi · ${new Date().getFullYear()}`;
+    el('reports-year').textContent=`Tableau de suivi · ${new Date().getFullYear()}`;
     document.querySelectorAll('[data-report-status]').forEach(b=>b.addEventListener('click',()=>changerFiltre('statut',b.dataset.reportStatus)));
     document.querySelectorAll('[data-report-counter]').forEach(b=>b.addEventListener('click',()=>changerFiltre('statut',b.dataset.reportCounter)));
     el('reports-priority').addEventListener('change',ev=>changerFiltre('priorite',ev.target.value));
@@ -220,7 +248,17 @@
     });
     el('reports-prev').addEventListener('click',()=>{if(etat.page>1){etat.page--;charger();}});
     el('reports-next').addEventListener('click',()=>{if(etat.page<etat.pages){etat.page++;charger();}});
-    el('reports-table').addEventListener('click',ev=>{const b=ev.target.closest('[data-report-examine]');if(b)examiner(b.dataset.reportExamine);});
+    el('reports-table').addEventListener('click',ev=>{
+      if(ev.target.closest('[data-report-reset]')){
+        clearTimeout(rechercheTimer);
+        etat.recherche='';etat.priorite='toutes';etat.tri='recent';
+        el('reports-search').value='';el('reports-priority').value='toutes';el('reports-sort').value='recent';
+        changerFiltre('statut','tous');
+        el('reports-search').focus?.();
+        return;
+      }
+      const b=ev.target.closest('[data-report-examine]');if(b)examiner(b.dataset.reportExamine);
+    });
     const root=el('reports-dialog-root');
     root.addEventListener('click',ev=>{
       if(ev.target===root || ev.target.closest('[data-report-close]'))return fermer();
