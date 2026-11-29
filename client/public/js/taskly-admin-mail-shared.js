@@ -55,7 +55,14 @@
       status.append(' ', retry);
     }
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, {once: true});
-  else mount();
-  window.addEventListener('taskly:admin-mail-visible', mount);
+  // Deferred scripts run while readyState is interactive, before auth.js starts its session.
+  function startWhenSessionBegins() {
+    if (document.readyState !== 'complete' && !window.tasklyAuthReady) {
+      document.addEventListener('DOMContentLoaded', mount, {once: true});
+      return;
+    }
+    return mount();
+  }
+  startWhenSessionBegins();
+  window.addEventListener('taskly:admin-mail-visible', startWhenSessionBegins);
 })();

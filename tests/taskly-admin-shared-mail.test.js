@@ -119,3 +119,25 @@ test('Admin adapter translates message IDs, read, actions, drafts and send witho
   assert.ok(calls.some(([url, config]) => url.endsWith('/draft') && config.method === 'PUT'));
   assert.ok(calls.every(([url]) => url.startsWith('/api/admin/taskly-mail-v10/')));
 });
+
+
+test('Admin bootstrap waits for the session when deferred scripts run', async () => {
+  const host = new Element('section'), events = {}, domEvents = {}, calls = [];
+  const document = {readyState:'interactive', createElement:tag=>new Element(tag),
+    getElementById:id=>id==='tmv6-admin-mail'?host:null,
+    addEventListener:(name,fn)=>{domEvents[name]=fn;}};
+  const window = {utilisateurCourant:null, tasklyAuthReady:null,
+    attendreSession:()=>window.tasklyAuthReady || Promise.resolve(null),
+    addEventListener:(name,fn)=>{events[name]=fn;},
+    afficherTasklyMailFolders:async()=>{},
+    requeteAPI:async url=>{calls.push(url);return {state:'active',address:'administration@taskly.dz'};}};
+  vm.runInContext(read('client/public/js/taskly-admin-mail-shared.js'), vm.createContext({window,document,console}));
+  events['taskly:admin-mail-visible']();
+  assert.equal(host.children.length,0);
+  assert.equal(calls.length,0);
+  window.tasklyAuthReady=Promise.resolve().then(()=>{window.utilisateurCourant={role:'admin'};});
+  await domEvents.DOMContentLoaded();
+  assert.deepEqual(calls,['/api/admin/taskly-mail-v10/mailbox']);
+  events['taskly:admin-mail-visible']();
+  assert.equal(calls.length,1);
+});
