@@ -74,11 +74,19 @@ router.post('/send',limiter({max:12}),handle(async(req,res)=>{
  const {to,subject,body}=req.body||{};
  if(typeof to!=='string'||typeof subject!=='string'||typeof body!=='string'||!/^[-a-z0-9._]+@[a-z0-9-]+\.taskly\.(?:dz|test)$/i.test(to)||!subject.trim()||subject.length>200||!body.trim()||body.length>10000)throw error('Message invalide.');
  const messageId=crypto.randomUUID();
- await tx(async c=>{
+ // Use the existing configured notification service, including recipient checks.
+ const {enqueueNotification,deliverNotification}=require('./professionalMailRoutes');
+ const owner=await tx(async c=>{
   const [users]=await c.query(`SELECT m.user_id,m.address FROM taskly_professional_mailboxes m JOIN taskly_professional_mail_requests r ON r.user_id=m.user_id AND r.proposed_address=m.address JOIN users u ON u.id=m.user_id LEFT JOIN artisans a ON a.user_id=u.id LEFT JOIN clients c ON c.user_id=u.id WHERE m.address=? AND m.activated_at IS NOT NULL AND m.suspended_at IS NULL AND r.status='approved_pending_provider' AND u.statut_compte='actif' AND u.email_verified=1 AND ((u.role='client' AND c.id=r.client_id) OR (u.role='artisan' AND a.id=r.artisan_id AND a.service_id=r.service_id AND a.verification_statut='approuve')) FOR UPDATE`,[to.toLowerCase()]);
   if(!users[0])throw error('Destinataire non autorisé.',404);
   await c.query("INSERT INTO taskly_admin_mail_messages (message_id,folder,from_address,to_address,subject,body,is_read) VALUES (?,'sent','administration@taskly.dz',?,?,?,1)",[messageId,to.toLowerCase(),subject.trim(),body.trim()]);
   await c.query("INSERT INTO taskly_professional_mail_messages (owner_user_id,message_id,folder,from_address,to_address,subject,body,is_read) VALUES (?,?,'inbox','administration@taskly.dz',?,?,?,0)",[users[0].user_id,messageId,to.toLowerCase(),subject.trim(),body.trim()]);
- });res.status(201).json({id:messageId,message:'Message interne enregistré.'});
+  const owner=users[0].user_id;
+  if(enqueueNotification)await enqueueNotification(c,owner,messageId);
+  return owner;
+ });
+ // Deliver only after commit; a SMTP failure must not misreport a saved message.
+ if(deliverNotification){try{await deliverNotification(owner,messageId);}catch(e){console.error('Notification Taskly Mail :',e.code||e.name);}}
+ res.status(201).json({id:messageId,message:'Message interne enregistré.'});
 }));
 module.exports=router;

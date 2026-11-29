@@ -231,4 +231,4 @@ admin.post('/:id/decision',sensible,wrap(async(req,res)=>{
  res.json({message:decision==='approve'?'Demande approuvée. Création de la boîte en attente du fournisseur.':'Demande refusée.'});
 }));
 require('./professionalMailboxRoutes').mount({artisan,admin,db,transaction,profil,correspond,wrap,erreur,limiter,gateway,sendConfirmation:(...args)=>require('../services/adminMailService').envoyerCourrielAdmin(...args)});
-module.exports={artisan,admin,redeemNotification:gateway.redeemNotification,retryNotifications:gateway.retryNotifications};
+module.exports={artisan,admin,redeemNotification:gateway.redeemNotification,retryNotifications:gateway.retryNotifications,enqueueNotification:gateway.enqueueNotification,deliverNotification:gateway.deliverNotification};
