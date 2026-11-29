@@ -543,7 +543,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     });
 
-    $("reload").addEventListener("click", () => run(loadThreads));
+    $("reload").addEventListener("click", () => run(async () => {
+        await loadThreads();
+        if (adminDesign) status("");
+    }));
 
     $("refresh").addEventListener("click", () => {
         run(refreshConversation);
@@ -563,7 +566,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         $("emoji-toggle").addEventListener("click", () => { if ($("message").disabled) return; picker.hidden = !picker.hidden; $("emoji-toggle").setAttribute("aria-expanded",String(!picker.hidden)); });
     }
     // Admin only: the existing three tabs retain their own controller.
-    // The V17 tab remains hidden until the authenticated API is available.
+    // The admin tab is available after session validation; API failures are reported, never bypassed.
     if (adminDesign) {
         const oldTabs = ["support", "mailboxes", "admin-mail"].map(k => document.getElementById("tmv3-tab-" + k)).filter(t => t && !t.hidden);
         const oldPanels = ["support", "mailboxes", "admin-mail"].map(k => document.getElementById("tmv3-view-" + k));
@@ -622,9 +625,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                 $("details-toggle").setAttribute("aria-expanded", String(visible));
             });
             window.addEventListener("resize", fitPrivate);
-            // Keep unavailable features out of the production UI; no auth bypass.
-            try { await loadThreads(); if (!disposed) privateTab.hidden = false; }
-            catch { closePrivate(); }
+            // The verified admin can open the panel even if the first request fails.
+            // All reads and writes still require the existing authenticated API.
+            if (!disposed) privateTab.hidden = false;
+            await run(loadThreads);
         }
     }
 

@@ -32,7 +32,7 @@ test('V15: admin Mail shell stays mounted and reports API unavailability',()=>{
  assert.match(v10,/Réessayer/);
  assert.match(nav,/taskly:admin-mail-visible/);
  assert.match(html,/tm-mail-shell/);
- assert.match(html,/taskly-admin-mail-shared\.js\?v=3/);
+ assert.match(html,/taskly-admin-mail-shared\.js\?v=4/);
 });
 test('V15: no changes to the automatic creation route or private chat and LiveKit',()=>{
  const pilot=read('client/public/js/professional-mail-pilot.js');
