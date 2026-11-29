@@ -7,7 +7,7 @@ test('support public : migration partielle conserve le filtre de confidentialitÃ
   if(queries.length===1)throw Object.assign(Error('Unknown column user_id'),{code:'ER_BAD_FIELD_ERROR'});
   assert.match(sql,/AND contexte = 'public'/);return [[]];
  }})}});
- assert.equal(await model.trouverMessageContactParIdEtEmail(42,'fictif@example.com'),undefined);
+ assert.equal(await model.trouverMessageContactParIdEtEmail(42,'fictif@example.com',99),undefined);
  assert.equal(queries.length,2);
 });
 test('suppression : enfants retirÃ©s avant profils et utilisateur, sans cascades',async()=>{

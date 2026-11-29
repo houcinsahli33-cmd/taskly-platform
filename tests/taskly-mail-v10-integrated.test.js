@@ -14,5 +14,21 @@ test('V10: suspension réversible et contrôles réels',()=>{
  const migration=read('database/migration_taskly_admin_mail_v10.sql');const route=read('server/routes/professionalMailRoutes.js');assert.match(migration,/suspended_at DATETIME NULL/);assert.match(route,/admin\.post\('\/:id\/access'/);assert.match(route,/\['suspend','restore'\]/);assert.match(route,/TASKLY_ADMIN_MAIL_V10_ENABLED/);assert.match(route,/req\.session\?\.adminVerified!==true/);assert.doesNotMatch(route,/DELETE FROM taskly_professional_mailboxes/);
 });
 test('V10: interface admin 3 colonnes, données API, pas de données fictives',()=>{
- const js=read('client/public/js/taskly-admin-mail-v10.js'),html=read('client/private/admin/taskly-mail.html');assert.match(html,/taskly-admin-mail-v10\.js\?v=1/);assert.match(js,/tmv6-mail-grid/);assert.match(js,/\/messages\?folder=/);assert.match(js,/\/send/);assert.match(js,/\/recipients\?q=/);assert.match(js,/\/draft/);assert.match(js,/textContent=/);assert.doesNotMatch(js,/innerHTML\s*=/);assert.doesNotMatch(js,/sahli\.hocine@/);
+ const html=read('client/private/admin/taskly-mail.html');
+ const renderer=read('client/public/js/professional-mail-folders.js');
+ const adapter=read('client/public/js/taskly-admin-mail-shared.js');
+ const renderScript=html.search(/<script\b[^>]*src="\/js\/professional-mail-folders\.js(?:\?[^\"]*)?"/);
+ const adaptScript=html.search(/<script\b[^>]*src="\/js\/taskly-admin-mail-shared\.js(?:\?[^\"]*)?"/);
+ assert.ok(renderScript >= 0 && adaptScript > renderScript);
+ for(const panel of ['tm-mail-nav','tm-list-panel','tm-reader-panel'])assert.ok(renderer.includes(panel));
+ assert.match(adapter,/\/api\/admin\/taskly-mail-v10/);
+ assert.match(adapter,/api\('\/messages\?'/);
+ assert.match(adapter,/\/recipients\?q=/);
+ assert.match(adapter,/window\.afficherTasklyMailFolders\(/);
+ assert.match(renderer,/request\('\/send','POST'/);
+ assert.match(renderer,/request\('\/draft','PUT'/);
+ for(const js of [renderer,adapter]){
+  assert.match(js,/\.textContent\s*=/);
+  assert.doesNotMatch(js,/innerHTML\s*=|sahli\.hocine@/);
+ }
 });

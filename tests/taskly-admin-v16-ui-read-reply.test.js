@@ -27,5 +27,5 @@ test('V16: automatic mailbox provisioning and client-artisan private messaging /
  const html=read('client/private/admin/taskly-mail.html');
  assert.match(html,/mail-pilot-content/);
  assert.match(html,/tmv3-view-admin-mail/);
- assert.match(html,/taskly-admin-mail-v10\.js\?v=14&fix=15&ui=16/);
+ assert.match(html,/taskly-admin-mail-shared\.js\?v=3/);
 });

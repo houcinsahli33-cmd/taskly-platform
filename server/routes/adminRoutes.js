@@ -44,6 +44,9 @@ router.get('/support/messages',adminSupport.lister);
 router.get('/support/messages/:id',adminSupport.examiner);
 router.patch('/support/messages/:id',adminSupport.modifier);
 router.post('/support/messages/:id/reponses',require('../middleware/securityMiddleware').limiter({fenetre:3600000,max:20}),adminSupport.repondre);
+router.post('/support/messages/:id/reponses-internes',require('../middleware/securityMiddleware').limiter({fenetre:3600000,max:20}),adminSupport.repondreInterne);
+router.post('/support/messages/:id/reponses/:reponseId/relancer-email',require('../middleware/securityMiddleware').limiter({fenetre:3600000,max:20}),adminSupport.relancerEmail);
+router.post('/support/messages/:id/notes',require('../middleware/securityMiddleware').limiter({fenetre:3600000,max:30}),adminSupport.noter);
 
 // Lister les messages de contact/support
 router.get("/contacts", adminController.listerMessagesContact);

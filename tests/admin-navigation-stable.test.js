@@ -17,22 +17,22 @@ test('Les neuf rubriques et les espaces utilisateur gardent les mêmes routes',(
  assert.deepEqual(registered.artisan,['accueil','demandes','avis','profil','support']);
  assert.deepEqual(registered.client,['accueil','demandes','profil','support']);
 });
-test('Le menu original est repris sans changer un seul de ses éléments',()=>{
+test('Le menu commun indique la rubrique sélectionnée',()=>{
  for(const page of pages){
   const original=read(`client/private/admin/${page}.html`);
   const shell=preparerCadreAdmin(original);
-  assert.equal(fromHtml(shell),fromHtml(original),page);
+  assert.match(fromHtml(shell),new RegExp(`aria-current="page" data-admin-tab="${page}"`),page);
   assert.match(shell,new RegExp(`data-workspace-page="${page}"`));
   assert.match(shell,/data-taskly-shell="1"/);
   assert.equal((shell.match(/id="taskly-admin-content-frame"/g)||[]).length,1);
   assert.ok(!shell.includes('<script defer src="/js/admin-services-page.js"></script>'), 'scripts metier non dupliques dans le menu');
  }
 });
-test('La page complète originale est rendue dans un cadre de taille identique',()=>{
- assert.match(css,/width:100vw; height:100vh/);
- assert.match(css,/position:fixed; inset:0/);
+test('La rubrique occupe la colonne à droite du menu',()=>{
+ assert.match(css,/\.admin-layout\s*\{[^}]*display:\s*grid/);
+ assert.match(css,/#taskly-admin-content-frame\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%/);
  assert.doesNotMatch(css,/transform:\s*translateX|margin-left:\s*-|width:\s*calc/);
- assert.match(css,/overflow:hidden/);
+ assert.match(css,/overflow:\s*hidden/);
  assert.doesNotMatch(css,/\.admin-sidebar \{ position:relative/);
  assert.match(route,/preparerPageIntegree\(original\)/);
 });
@@ -40,8 +40,7 @@ test('Les véritables scripts métier, fenêtres et CSS des pages ne sont pas re
  for(const page of pages){
   const html=read(`client/private/admin/${page}.html`);
   assert.match(html,/class="admin-content"/);
-  assert.match(html,/class="admin-sidebar"/);
-  assert.match(html,/data-admin-tab="account"/);
+  assert.doesNotMatch(html,/class="admin-sidebar"|data-admin-tab=/);
   assert.doesNotMatch(html,/admin-navigation-stable\.(css|js)/);
  }
  assert.match(route,/preparerCadreAdmin\(original\)/);
@@ -62,14 +61,15 @@ test('Le menu ne se recrée pas et la navigation gère retour et avance',()=>{
  assert.match(script,/querySelector\('\.admin-sidebar'\)/);
  assert.doesNotMatch(script,/outerHTML|document\.body\.innerHTML|\.admin-sidebar'\)\.remove/);
 });
-test('Les modales ouvertes retrouvent la fenêtre entière, les fermées ne changent rien',()=>{
- assert.match(script,/dialog\[open\]/);
- assert.match(script,/\.modal-backdrop\.show/);
- assert.ok(script.includes('#reports-dialog-root:not([hidden])'));
- assert.ok(script.includes('#support-dialog-root:not([hidden])'));
- assert.match(script,/taskly-modal-visible/);
- assert.match(css,/#taskly-admin-content-frame\.taskly-modal-visible \{ z-index:20; \}/);
- assert.doesNotMatch(script,/\[aria-modal="true"\]:not\(\[hidden\]\)/);
+test('Les fenêtres restent dans le document de la rubrique',()=>{
+ for(const [page, dialog] of [['reports','reports-dialog-root'],['contacts','support-dialog-root']]){
+  const original=read(`client/private/admin/${page}.html`);
+  const marker=new RegExp(`id="${dialog}"`);
+  assert.match(preparerPageIntegree(original),marker);
+  assert.doesNotMatch(preparerCadreAdmin(original),marker);
+ }
+ assert.doesNotMatch(script,/taskly-modal-visible|TasklyModal|MutationObserver/i);
+ assert.doesNotMatch(css,/taskly-modal-visible|position:\s*fixed/);
 });
 test('Un lien externe, non administrateur ou une action modificatrice ne déclenche pas la navigation interne',()=>{
  assert.match(script,/target\.origin === location\.origin/);
@@ -82,52 +82,67 @@ test('Clic réel simulé : même menu, scroll conservé, seul le cadre change',(
  const handlers={};const historyCalls=[];
  const loc={origin:'https://taskly.test',pathname:'/secret/dashboard/services',search:'',href:'https://taskly.test/secret/dashboard/services'};
  const state={};
- const makeLink=(tab)=>({dataset:{adminTab:tab},href:'https://taskly.test/secret/dashboard/'+tab,hasAttribute:()=>false,target:'',classList:{toggle(active,value){if(active==='active')state[tab]=value;}},setAttribute(){},removeAttribute(){}});
- const links=['services','admins','site'].map(makeLink);
+ const makeLink=(tab)=>({dataset:{adminTab:tab},href:'https://taskly.test/secret/dashboard/'+tab,hasAttribute:()=>false,target:'',querySelector:()=>({textContent:tab}),classList:{toggle(active,value){if(active==='active')state[tab]=value;}},setAttribute(){},removeAttribute(){}});
+ const links=[...pages,'taskly-mail'].map(makeLink);
+ const sectionLabel={textContent:''};
+ const home={...links[0],addEventListener(type,fn){handlers.homeClick=fn;}};
  const sidebar={scrollTop:172,addEventListener(type,fn){handlers.sidebarClick=fn;}};
  const doc={
   title:'Services — Taskly',documentElement:{},listeners:{},
   querySelector(selector){return selector.startsWith('main.admin-layout')?{}:null;},
   addEventListener(event,fn){this.listeners[event]=fn;}
  };
- const iframe={classList:{add(){},remove(){},toggle(){}},contentDocument:doc,
+ const iframe={contentDocument:doc,
   contentWindow:{location:{href:'https://taskly.test/secret/dashboard/services?taskly_embed=1'}},
   addEventListener(type,fn){handlers[type]=fn;},src:''};
- const webDoc={title:'Taskly',getElementById(id){return id==='taskly-admin-content-frame'?iframe:null;},
+ const webDoc={title:'Taskly',body:{dataset:{}},getElementById(id){return {'taskly-admin-content-frame':iframe,'taskly-admin-section':sectionLabel,'taskly-admin-home':home}[id]||null;},
   querySelector(selector){return selector==='.admin-sidebar'?sidebar:null;},
   querySelectorAll(selector){return selector.includes('data-admin-tab')?links:[];}};
  const history={pushState(_state,_title,href){historyCalls.push(['push',href]);loc.pathname=href.split('?')[0];loc.href='https://taskly.test'+href;},replaceState(){}};
- class Observer{observe(){} disconnect(){}}
- const sandbox={URL,Set,document:webDoc,location:loc,history,MutationObserver:Observer,addEventListener(n,fn){handlers[n]=fn;}};
+ const sandbox={URL,Set,document:webDoc,location:loc,history,addEventListener(n,fn){handlers[n]=fn;}};
  vm.runInNewContext(script,sandbox);
  assert.match(iframe.src,/services\?taskly_embed=1/);
  const initialNav=sidebar;
  iframe.contentWindow.location.href=iframe.src;
  handlers.load();
- const click={target:{closest:()=>links[1]},button:0,preventDefault(){this.prevented=true;}};
- handlers.sidebarClick(click);
- assert.equal(click.prevented,true);
- assert.equal(iframe.src,'https://taskly.test/secret/dashboard/admins?taskly_embed=1');
- assert.deepEqual(historyCalls,[['push','/secret/dashboard/admins']]);
- assert.equal(sidebar,initialNav);
+ for(const link of links){
+  const tab=link.dataset.adminTab;
+  const click={target:{closest:()=>link},button:0,preventDefault(){this.prevented=true;}};
+  handlers.sidebarClick(click);
+  assert.equal(click.prevented,true);
+  assert.equal(iframe.src,`${link.href}?taskly_embed=1`);
+  iframe.contentWindow.location.href=iframe.src;
+  handlers.load();
+  assert.equal(sidebar,initialNav);
+  assert.equal(sidebar.scrollTop,172);
+  assert.deepEqual(Object.keys(state).filter(key=>state[key]),[tab]);
+  assert.equal(sectionLabel.textContent,tab);
+ }
+ loc.href='https://taskly.test/secret/dashboard/services';
+ handlers.popstate();
+ assert.equal(iframe.src,'https://taskly.test/secret/dashboard/services?taskly_embed=1');
+ assert.equal(state.services,true);
+ assert.equal(state.admins,false);
  assert.equal(sidebar.scrollTop,172);
- assert.equal(state.admins,true);
- assert.equal(state.services,false);
+ assert.equal(historyCalls.length,links.length);
+ const retour={button:0,preventDefault(){this.prevented=true;}};
+ handlers.homeClick(retour);
+ assert.equal(retour.prevented,true);
+ assert.equal(iframe.src,'https://taskly.test/secret/dashboard/overview?taskly_embed=1');
+ assert.equal(sectionLabel.textContent,'overview');
+ assert.equal(sidebar.scrollTop,172);
 });
 
-test('Document embarqué : copie de menu invisible, géométrie intacte et pages inchangées',()=>{
+test('La rubrique embarquée contient son contenu sans seconde navigation',()=>{
  for(const page of pages){
   const original=read(`client/private/admin/${page}.html`);
   const embed=preparerPageIntegree(original);
-  assert.equal(fromHtml(embed),fromHtml(original),page);
+  assert.equal(fromHtml(embed),undefined,page);
   assert.match(embed, /data-taskly-embed="1"/);
   assert.match(embed, /admin-navigation-embedded.css/);
-  assert.equal((embed.match(/class="admin-sidebar"/g)||[]).length,1);
+  assert.match(embed, /class="admin-content"/);
  }
- assert.match(embeddedCss, /visibility:\s*hidden\s*!important/);
- assert.match(embeddedCss, /pointer-events:\s*none/);
- assert.doesNotMatch(embeddedCss, /display:\s*none|width:\s*0|position:\s*absolute/);
- assert.match(script, /dataset.tasklyModal=open\?'1':'0'/);
+ assert.match(embeddedCss, /\.admin-layout\s*\{[^}]*display:\s*block/);
 });
 test('Accès Paramètres du site conservé dans le vrai menu et gestion des droits existante',()=>{
  const settings=read('client/public/js/admin-settings.js');

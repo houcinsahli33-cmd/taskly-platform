@@ -16,10 +16,30 @@ const handle=fn=>async(req,res)=>{try{await fn(req,res);}catch(e){console.error(
 async function tx(fn){let c;try{c=await db.getConnection();await c.beginTransaction();const r=await fn(c);await c.commit();return r;}catch(e){if(c)await c.rollback();throw e;}finally{c?.release();}}
 const id=v=>{if(!/^[1-9][0-9]{0,18}$/.test(String(v)))throw error('Identifiant invalide.');return String(v);};
 const filters={inbox:"folder='inbox' AND archived_at IS NULL AND trashed_at IS NULL",sent:"folder='sent' AND archived_at IS NULL AND trashed_at IS NULL",favorites:'is_starred=1 AND trashed_at IS NULL',archive:'archived_at IS NOT NULL AND trashed_at IS NULL',trash:'trashed_at IS NOT NULL'};
+// Same preference schema/validation as user mail, with independent admin storage.
+const mailPreferences=require('../services/professionalMailPreferences');
+router.get('/activity',limiter({max:30}),handle(async(req,res)=>{
+ const [rows]=await db.query("SELECT COUNT(*) AS activeUsers FROM users WHERE statut_compte='actif' AND role IN ('client','artisan')");
+ res.json({activeUsers:Number(rows[0]?.activeUsers||0)});
+}));
+router.get('/mailbox',limiter({max:60}),handle(async(req,res)=>{
+ // Check actual administrative storage before announcing availability.
+ await db.query('SELECT id FROM taskly_admin_mail_messages LIMIT 1');
+ res.json({state:'active',address:'administration@taskly.dz',foldersEnabled:true,attachmentsEnabled:false});
+}));
+router.get('/preferences',limiter({max:60}),handle(async(req,res)=>{
+ const [rows]=await db.query('SELECT notify_email,signature_enabled,signature,confirm_delete,preview_enabled,auto_save FROM taskly_admin_mail_preferences WHERE user_id=?',[req.session.utilisateur.id]);
+ res.json({preferences:mailPreferences.normalize(rows[0])});
+}));
+router.put('/preferences',limiter({max:20}),handle(async(req,res)=>{
+ const p=mailPreferences.validate(req.body);
+ await db.query(`INSERT INTO taskly_admin_mail_preferences (user_id,notify_email,signature_enabled,signature,confirm_delete,preview_enabled,auto_save) VALUES (?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE notify_email=VALUES(notify_email),signature_enabled=VALUES(signature_enabled),signature=VALUES(signature),confirm_delete=VALUES(confirm_delete),preview_enabled=VALUES(preview_enabled),auto_save=VALUES(auto_save)`,[req.session.utilisateur.id,Number(p.notify_email),Number(p.signature_enabled),p.signature,Number(p.confirm_delete),Number(p.preview_enabled),Number(p.auto_save)]);
+ res.json({preferences:p,message:'Preferences enregistrees.'});
+}));
 router.get('/messages',limiter({max:90}),handle(async(req,res)=>{
  const folder=req.query.folder||'inbox',q=req.query.q||'';
  if(!Object.hasOwn(filters,folder)||typeof q!=='string'||q.length>100)throw error('Filtre invalide.');
- const [rows]=await db.query(`SELECT CAST(id AS CHAR) AS id,message_id,folder,from_address AS \`from\`,to_address AS \`to\`,subject,LEFT(body,120) AS preview,created_at AS date,is_read AS isRead,is_starred AS starred FROM taskly_admin_mail_messages WHERE ${filters[folder]} AND (?='' OR LOCATE(LOWER(?),LOWER(CONCAT_WS(' ',from_address,to_address,subject,body)))>0) ORDER BY id DESC LIMIT 100`,[q,q]);
+ const [rows]=await db.query(`SELECT CAST(id AS CHAR) AS id,message_id,folder,from_address AS \`from\`,to_address AS \`to\`,subject,LEFT(body,120) AS preview,created_at AS date,is_read AS isRead,is_starred AS starred,(archived_at IS NOT NULL) AS archived,(trashed_at IS NOT NULL) AS trashed FROM taskly_admin_mail_messages WHERE ${filters[folder]} AND (?='' OR LOCATE(LOWER(?),LOWER(CONCAT_WS(' ',from_address,to_address,subject,body)))>0) ORDER BY id DESC LIMIT 100`,[q,q]);
  res.json({messages:rows});
 }));
 router.get('/counts',limiter({max:90}),handle(async(req,res)=>{
@@ -27,7 +47,7 @@ router.get('/counts',limiter({max:90}),handle(async(req,res)=>{
  res.json({unread:Number(rows[0]?.unread||0),today:Number(rows[0]?.today||0),attachments:null});
 }));
 router.post('/messages/:id/read',limiter({max:45}),handle(async(req,res)=>{
- const m=await tx(async c=>{const [r]=await c.query('SELECT CAST(id AS CHAR) AS id,folder,from_address AS `from`,to_address AS `to`,subject,body,created_at AS date,is_read AS isRead,is_starred AS starred FROM taskly_admin_mail_messages WHERE id=CAST(? AS UNSIGNED) AND trashed_at IS NULL FOR UPDATE',[id(req.params.id)]);if(!r[0])throw error('Message introuvable.',404);await c.query("UPDATE taskly_admin_mail_messages SET is_read=1 WHERE id=CAST(? AS UNSIGNED) AND folder='inbox'",[req.params.id]);return r[0];});res.json({message:m});
+ const m=await tx(async c=>{const [r]=await c.query('SELECT CAST(id AS CHAR) AS id,folder,from_address AS `from`,to_address AS `to`,subject,body,created_at AS date,is_read AS isRead,is_starred AS starred,(archived_at IS NOT NULL) AS archived,(trashed_at IS NOT NULL) AS trashed FROM taskly_admin_mail_messages WHERE id=CAST(? AS UNSIGNED) FOR UPDATE',[id(req.params.id)]);if(!r[0])throw error('Message introuvable.',404);await c.query("UPDATE taskly_admin_mail_messages SET is_read=1 WHERE id=CAST(? AS UNSIGNED) AND folder='inbox'",[req.params.id]);return r[0];});res.json({message:m});
 }));
 router.post('/messages/:id/action',limiter({max:30}),handle(async(req,res)=>{
  const updates={star:'is_starred=1',unstar:'is_starred=0',archive:'archived_at=NOW()',unarchive:'archived_at=NULL',trash:'trashed_at=NOW()',restore:'trashed_at=NULL'};

@@ -1,0 +1,6 @@
+/* Only the admin container adapts; the mailbox itself uses client/artisan CSS. */
+body[data-require-role="admin"] #tmv6-admin-mail{min-width:0;width:100%;margin-top:20px}
+body[data-require-role="admin"] #tmv6-admin-mail .tm-app{width:100%;min-width:0}
+body[data-require-role="admin"] #tmv6-admin-mail .tm-mail-shell{min-width:0}
+body[data-require-role="admin"] #tmv6-admin-mail .tm-admin-mail-status{padding:12px 16px;color:#8f2839;background:#fff4f4;border:1px solid #f1ccd2;border-radius:12px}
+body[data-require-role="admin"] #tmv6-admin-mail [hidden]{display:none!important}

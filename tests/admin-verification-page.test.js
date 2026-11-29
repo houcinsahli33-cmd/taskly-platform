@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
+const {preparerCadreAdmin}=require('../server/routes/workspacePages');
 const root=path.join(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const page=read('client/private/admin/verification.html');
@@ -13,7 +14,7 @@ const routes=read('server/routes/adminVerificationRoutes.js');
 
 test('Vérification : barre latérale exactement identique à Signalements, onglet actif adapté',()=>{
   const other=read('client/private/admin/reports.html');
-  const aside=x=>x.match(/<aside class="admin-sidebar"[\s\S]*?<\/aside>/)?.[0];
+  const aside=x=>preparerCadreAdmin(x).match(/<aside class="admin-sidebar"[\s\S]*?<\/aside>/)?.[0];
   const sansActif=x=>x.replace(/class="active" aria-current="page" /g,'');
   assert.equal(sansActif(aside(page)),sansActif(aside(other)));
   assert.match(aside(page),/class="active" aria-current="page" data-admin-tab="verification"/);
@@ -81,7 +82,7 @@ test('Vérification : pagination et tri serveur validés et paramétrés',async(
 
 test('Vérification : seuls PDF/PNG/JPEG en prévisualisation ; téléchargements protégés',()=>{
   assert.match(routes,/router\.use\(verifierConnexion, verifierAdmin\)/);
-  assert.match(routes,/SELECT id,type_document,original_name,media_type,created_at/);
+  assert.match(routes,/SELECT id,type_document,original_name,media_type,taille,created_at/);
   assert.match(routes,/\['application\/pdf','image\/png','image\/jpeg'\]/);
   assert.match(routes,/req\.query\?\.afficher==='1'/);
   assert.match(routes,/Content-Security-Policy/);
@@ -98,33 +99,99 @@ test('Vérification : choix notification relié à la décision et conservant l�
   assert.match(routes,/\!notifier\?'Décision enregistrée sans notification e-mail\.'/);
 });
 
-test('Vérification : décision sans notification est persistée sans créer ni envoyer un e-mail',async()=>{
-  const all=[],routesMap=new Map();
+function simulerDecision({compte = {}, derniereDecision = null, documents = ['diplome'], emailEnvoye = true}={}){
+  const all=[],params=[],routesMap=new Map(),envois=[];
+  const decisionAt = new Date('2026-10-11T10:00:00Z');
   const conn={
     beginTransaction:async()=>all.push('begin'),commit:async()=>all.push('commit'),rollback:async()=>all.push('rollback'),release(){},
     query:async(sql,values=[])=>{
       all.push(sql);
-      if(sql.includes('FOR UPDATE'))return [[{id:14,user_id:42,verification_statut:'en_attente',email:'artisan@example.org',prenom:'Exemple'}]];
+      params.push({sql,values});
+      if(sql.includes('FOR UPDATE'))return [[{id:14,user_id:42,verification_statut:'en_attente',email:'artisan@example.org',prenom:'Exemple',statut_compte:'actif',decision_at:decisionAt,...compte}]];
+      if(sql.includes('SELECT DISTINCT type_document'))return [documents.map(type_document=>({type_document}))];
+      if(sql.includes('SELECT nouveau_statut,commentaire,created_at'))return [derniereDecision?[derniereDecision]:[]];
       return [{insertId:10,affectedRows:1}];
     }
   };
   const db={getConnection:async()=>conn};
   const router={use(){},get(){},post(){},put:(url,fn)=>routesMap.set(url,fn)};
-  let sent=false;
   const module={exports:{}};
   vm.runInNewContext(routes,{module,exports:module.exports,console,process,Date,Buffer,Number,Array,Set,String,
     require:name=>({express:{Router:()=>router},'../config/db':{promise:()=>db},
       '../middleware/authMiddleware':{verifierConnexion(){},verifierAdmin(){}},
       '../middleware/documentUpload':{dossier:'.'},
       '../middleware/securityMiddleware':{limiter:()=>()=>{}},
-      '../services/accountNotifications':{envoyer:async()=>{sent=true;return true;}}})[name]||require(name)});
-  const res=response();
-  await routesMap.get('/artisans/:id/decision')({params:{id:'14'},session:{utilisateur:{id:9}},body:{statut:'a_completer',commentaire:'Merci de compléter les pièces manquantes.',notifier:false}},res);
+      '../services/accountNotifications':{envoyer:async id=>{envois.push({id,apresCommit:all.includes('commit')});return emailEnvoye;}}})[name]||require(name)});
+  return {all,params,envois,decisionAt,async executer(body){
+    const res=response();
+    await routesMap.get('/artisans/:id/decision')({params:{id:'14'},session:{utilisateur:{id:9}},body},res);
+    return res;
+  }};
+}
+
+test('Vérification : décision sans notification est persistée sans créer ni envoyer un e-mail',async()=>{
+  const {all,envois,executer}=simulerDecision();
+  const res=await executer({statut:'a_completer',commentaire:'Merci de compléter les pièces manquantes.',notifier:false});
   assert.equal(res.statusCode,200);
   assert.equal(res.data.emailEnvoye,false);
   assert.match(res.data.message,/sans notification/);
   assert.ok(all.some(sql=>sql.includes('verification_audit')));
   assert.ok(all.includes('commit'));
   assert.ok(!all.some(sql=>sql.includes('INSERT INTO account_notifications')));
-  assert.equal(sent,false);
+  assert.deepEqual(envois,[]);
+});
+
+test('Vérification : diplôme requis, motifs contrôlés et refus audité avec l’administrateur réel',async()=>{
+  const sansDiplome=simulerDecision({documents:['identite']});
+  assert.equal((await sansDiplome.executer({statut:'approuve'})).statusCode,400);
+  assert.ok(sansDiplome.all.includes('rollback'));
+  assert.ok(!sansDiplome.all.includes('commit'));
+  for(const statut of ['a_completer','refuse']){
+    const sansMotif=simulerDecision();
+    assert.equal((await sansMotif.executer({statut,commentaire:'   '})).statusCode,400);
+    assert.deepEqual(sansMotif.all,[]);
+  }
+  const refus=simulerDecision();
+  const commentaire='Diplôme non conforme';
+  const res=await refus.executer({statut:'refuse',commentaire,notifier:false});
+  assert.equal(res.data.statutCompte,'bloque');
+  const audit=refus.params.find(x=>x.sql.includes('INSERT INTO verification_audit'));
+  assert.deepEqual(Array.from(audit.values),[14,9,'en_attente','refuse',commentaire,refus.decisionAt]);
+  const compte=refus.params.find(x=>x.sql.includes('UPDATE users'));
+  assert.deepEqual(Array.from(compte.values),['bloque',commentaire,refus.decisionAt,42]);
+});
+
+test('Vérification : une décision ne lève jamais un blocage dont l’origine indépendante est établie',async()=>{
+  const cas=simulerDecision({compte:{statut_compte:'bloque',verification_statut:'refuse',motif_blocage:'Blocage indépendant',date_blocage:'2026-10-10T12:00:00Z'},
+    derniereDecision:{nouveau_statut:'refuse',commentaire:'Pièce manquante',created_at:'2026-10-08T12:00:00Z'},emailEnvoye:false});
+  const res=await cas.executer({statut:'approuve'});
+  assert.equal(res.statusCode,200);
+  assert.equal(res.data.statutCompte,'bloque');
+  assert.ok(!cas.all.some(sql=>sql.includes('UPDATE users')));
+  assert.match(res.data.message,/blocage du compte est conservé/);
+  assert.match(res.data.message,/E-mail en attente/);
+  assert.equal(res.data.emailEnvoye,false);
+  const notification=cas.params.find(x=>x.sql.includes('INSERT INTO account_notifications'));
+  assert.match(notification.values[3],/blocage de votre compte reste en vigueur/);
+  assert.deepEqual(cas.envois,[{id:10,apresCommit:true}]);
+});
+
+test('Vérification : un dossier approuvé peut lever son propre blocage antérieur',async()=>{
+  const motif='Pièce manquante',date='2026-10-08T12:00:00Z';
+  const cas=simulerDecision({compte:{statut_compte:'bloque',verification_statut:'refuse',motif_blocage:motif,date_blocage:date},
+    derniereDecision:{nouveau_statut:'refuse',commentaire:motif,created_at:date}});
+  const res=await cas.executer({statut:'approuve'});
+  assert.equal(res.data.statutCompte,'actif');
+  const compte=cas.params.find(x=>x.sql.includes('UPDATE users'));
+  assert.deepEqual(Array.from(compte.values),['actif',null,null,42]);
+  assert.equal(res.data.emailEnvoye,true);
+});
+
+test('Vérification : fenêtre transparente, défilement interne et trois radios de taille normale',()=>{
+  assert.match(css,/\.admin-review-backdrop\{[^}]*background:transparent\}/);
+  assert.doesNotMatch(css,/backdrop-filter/);
+  assert.match(css,/\.admin-review-dialog-content\{overflow:auto;overscroll-behavior:contain/);
+  assert.match(css,/input\[type=radio\][^\n]*\n[^}]*width:18px;height:18px/);
+  assert.equal((js.match(/type="radio" name="statut"/g)||[]).length,3);
+  assert.match(js,/window\.confirm/);
 });

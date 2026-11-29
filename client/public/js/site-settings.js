@@ -9,7 +9,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   fields.disabled = true;
   try {
     const {compte} = await requeteAPI('/api/admin-settings/me');
-    document.getElementById('tab-site').hidden = compte.niveau !== 'principal';
+    const tab = document.getElementById('tab-site');
+    if (tab) tab.hidden = compte.niveau !== 'principal';
     if (compte.niveau !== 'principal') {
       status.textContent = 'La modification des coordonnées du site est réservée à l’administrateur principal.';
       return;
@@ -17,18 +18,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     const {parametres} = await requeteAPI('/api/admin-settings/site');
     keys.forEach(key => {form.elements.namedItem(key).value = parametres[key];});
     fields.disabled = false;
-  } catch (error) {status.textContent = error.message;}
+  } catch (error) {status.textContent = error.message;status.classList.add('error');}
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (fields.disabled) return;
+    if (fields.disabled || !form.reportValidity()) return;
     const body = Object.fromEntries(keys.map(key => [key,form.elements.namedItem(key).value]));
     fields.disabled = true;
+    status.classList.remove('error');
     status.textContent = 'Enregistrement en cours…';
     try {
       const response = await requeteAPI('/api/admin-settings/site', {method:'PUT',body:JSON.stringify(body)});
       keys.forEach(key => {form.elements.namedItem(key).value = response.parametres[key];});
       status.textContent = response.message;
-    } catch (error) {status.textContent = error.message;}
+    } catch (error) {status.textContent = error.message;status.classList.add('error');}
     finally {fields.disabled = false;}
   });
 });

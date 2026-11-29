@@ -8,6 +8,7 @@ const root = path.join(__dirname,'..');
 
 function maquetteExamen() {
   const events = new Map(), elements=new Map();
+  const arrierePlan={inert:false};
   function noeud(id) {
     if(!elements.has(id)) elements.set(id,{
       id,hidden:true,value:id==='admin-verification-status'?'tous':'',innerHTML:'',textContent:'',
@@ -32,6 +33,7 @@ function maquetteExamen() {
     window:{utilisateurCourant:{role:'admin'}},
     document:{
       body:{classList:{add(){},remove(){}}},getElementById:noeud,
+      querySelector(selector){return selector==='main.admin-layout'?arrierePlan:null;},
       addEventListener(name,fn){handlers[name]=fn;}
     },
     echapperHTML:value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),
@@ -48,7 +50,7 @@ function maquetteExamen() {
     etatChargement:()=>'<p>Chargement</p>'
   };
   vm.runInNewContext(code,sandbox);
-  return {artisan,contenu,attente,resolve:resolver,handlers,elements,calls};
+  return {artisan,contenu,attente,resolve:resolver,handlers,elements,calls,arrierePlan};
 }
 
 test('Examiner ouvre immédiatement une vraie fenêtre avant la réponse du serveur',async()=>{
@@ -61,14 +63,37 @@ test('Examiner ouvre immédiatement une vraie fenêtre avant la réponse du serv
   liste.events.get('click')({target:{closest:()=>({dataset:{examineArtisan:'11'}})}});
   const fenetre=m.elements.get('admin-verification-details');
   assert.equal(fenetre.hidden,false);
+  assert.equal(m.arrierePlan.inert,true);
   assert.match(fenetre.innerHTML,/role="dialog"/);
   assert.match(fenetre.innerHTML,/Chargement des pièces et de l’historique/);
   assert.match(m.calls.at(-1),/artisans\/11\/documents/);
-  m.resolve({documents:[{id:14,type_document:'diplome',original_name:'preuve.pdf'}],support:[],historique:[],notifications:[]});
+  m.resolve({documents:[{id:14,type_document:'diplome',original_name:'preuve.pdf',media_type:'application/pdf',taille:1258291}],support:[],historique:[{nouveau_statut:'approuve',admin_prenom:'Taskly',admin_nom:'Exemple'}],notifications:[{id:3,statut:'failed',created_at:'2026-10-10T10:00:00Z'}]});
   await new Promise(setImmediate);
   assert.match(m.contenu.innerHTML,/preuve\.pdf/);
   assert.match(m.contenu.innerHTML,/Décision administrative/);
+  assert.match(m.contenu.innerHTML,/1,2 Mo/);
+  assert.match(m.contenu.innerHTML,/Par Taskly Exemple/);
+  assert.match(m.contenu.innerHTML,/Échec/);
+  assert.match(m.contenu.innerHTML,/data-notification-retry="3"/);
+  assert.doesNotMatch(m.contenu.innerHTML,/Envoyé|test@test\.com/);
   assert.ok(!m.contenu.innerHTML.includes('<script>'));
+});
+
+test('Échap ferme le dossier avant la réponse, rétablit le fond et rend le focus au déclencheur',async()=>{
+  const m=maquetteExamen();
+  await m.handlers.DOMContentLoaded();
+  await new Promise(setImmediate);
+  let focusRendu=false;
+  const bouton={dataset:{examineArtisan:'11'},isConnected:true,focus(){focusRendu=true;}};
+  m.elements.get('admin-verification-list').events.get('click')({target:{closest:()=>bouton}});
+  assert.equal(m.arrierePlan.inert,true);
+  m.handlers.keydown({key:'Escape'});
+  assert.equal(m.arrierePlan.inert,false);
+  assert.equal(m.elements.get('admin-verification-details').hidden,true);
+  assert.equal(focusRendu,true);
+  m.resolve({documents:[{id:14,original_name:'trop-tard.pdf'}]});
+  await new Promise(setImmediate);
+  assert.doesNotMatch(m.contenu.innerHTML,/trop-tard\.pdf/);
 });
 
 test('les pages privées sont dans client/private et absentes du public',()=>{

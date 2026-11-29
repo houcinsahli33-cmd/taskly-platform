@@ -71,11 +71,15 @@ document.addEventListener('DOMContentLoaded', () => {
     bouton.disabled = true;
     afficherEtat('Vérification de vos identifiants…');
     try {
-      await requeteAPI(`${authApiBase}/login`, {
+      const resultat = await requeteAPI(`${authApiBase}/login`, {
         method: 'POST',
         body: JSON.stringify({ email: email.value.trim(), motDePasse: password.value })
       });
       password.value = '';
+      if (resultat.codeRequis === false) {
+        window.location.replace(`${basePath}/dashboard`);
+        return;
+      }
       afficherEtapeCode();
     } catch (err) {
       afficherEtat(err.message || 'Connexion impossible.', true);

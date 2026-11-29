@@ -23,8 +23,19 @@ document.addEventListener('DOMContentLoaded',async()=>{
   root.replaceChildren();
   const icon=name=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','tmv9-action-icon');svg.setAttribute('aria-hidden','true');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.8');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');const paths={eye:['M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12','M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6'],edit:['M12 20h9','M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4z'],trash:['M3 6h18','M8 6V4h8v2','M6 6l1 15h10l1-15','M10 10v7','M14 10v7'],restore:['M3 11a9 9 0 1 1 2 7','M3 4v7h7']};for(const d of paths[name]||paths.eye){const node=document.createElementNS('http://www.w3.org/2000/svg','path');node.setAttribute('d',d);svg.append(node);}return svg;};
   const fmtDate=value=>{if(!value)return '—';const x=new Date(value);return Number.isNaN(x.valueOf())?'—':x.toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});};
-  const lines=(title,items)=>{const wrap=document.createElement('div');wrap.className='tmv9-dialog-data';wrap.append(text('h3',title));for(const [key,value]of items){const line=document.createElement('p');line.append(text('strong',key+' : '),text('span',String(value??'—')));wrap.append(line);}return wrap;};
-  function details(d){const overlay=document.createElement('div');overlay.className='tmv9-modal';const dialog=document.createElement('section');dialog.className='tmv9-dialog';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label','Détails de la boîte');const x=button('Fermer',()=>overlay.remove(),'outline');const head=document.createElement('header');head.append(text('h2','Détails de la boîte'),x);dialog.append(head,lines('Adresse et compte', [['Adresse professionnelle',d.proposed_address],['Type de compte',d.artisan_id==null?'Client':'Artisan'],['Identifiant utilisateur',d.user_id],['Profil artisan',d.artisan_id],['Statut de la demande',labels[d.status]||d.status],['Accès à la boîte',d.mailbox_state==='active'?'Actif':d.mailbox_state==='activation_required'?'Activation requise':d.mailbox_state==='waiting_provider'?'En attente':'Non renseigné'],['Date de demande',fmtDate(d.requested_at)],['Décision',fmtDate(d.decided_at)]]));overlay.append(dialog);overlay.addEventListener('click',ev=>{if(ev.target===overlay)overlay.remove();});const key=ev=>{if(ev.key==='Escape'){overlay.remove();document.removeEventListener('keydown',key);}};document.addEventListener('keydown',key);document.body.append(overlay);x.focus();}
+  const dialogs = window.TasklyAdminMailboxDialogs;
+  const requestStatus = row => row.status === 'approved_pending_provider' ? 'Approuvée' : labels[row.status] || row.status || 'Non renseigné';
+  const canChangeAccess = row => Boolean(data.adminActionsV10 && row.status === 'approved_pending_provider' && ['active','suspended'].includes(row.mailbox_state));
+  async function applyMailboxAction(userId, action, payload) {
+    const result = await requeteAPI(base+'/'+encodeURIComponent(userId)+'/'+action, {method:'POST',body:JSON.stringify(payload)});
+    await load();
+    if (!status.textContent) message(result.message);
+  }
+  function openMailbox(mode, row, trigger) {
+    if (!dialogs || (mode === 'access' && !canChangeAccess(row))) return;
+    dialogs.open({mode, row, trigger, requestStatus:requestStatus(row), canChangeAccess:canChangeAccess(row), formatDate:fmtDate,
+      changeAccess: action => applyMailboxAction(row.user_id, 'access', {action})});
+  }
   // Optional separate administrator action, never changes automatic activation.
   {
     // The approved V6 header already contains the ONLY manual-create button.
@@ -35,28 +46,33 @@ document.addEventListener('DOMContentLoaded',async()=>{
       headerButton.title=data.manualMailEnabled?'Ajouter une boîte depuis une demande approuvée':'Création manuelle indisponible : vérifier la configuration et les autorisations.';
     }
     const open=()=>{
-      const overlay=document.createElement('div');overlay.className='tmv9-modal';
-      const dialog=document.createElement('section');dialog.className='tmv9-dialog';
-      dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');
-      dialog.setAttribute('aria-label','Provisionnement manuel');
+      if(!dialogs||document.getElementById('tmv3-create-mail-dialog'))return;
+      const dialog=dialogs.createDialog('tmv3-create-mail-dialog','tmv3-create-mail-title',headerButton);
+      dialog.id='tmv3-create-mail-dialog';
+      dialog.setAttribute('aria-describedby','tmv3-create-mail-description');
       const form=document.createElement('form');
-      const heading=text('h2','Ajouter une boîte existante approuvée');
-      const description=text('p','Réservé aux demandes approuvées et confirmées. L’activation reste personnelle. La création automatique est inchangée.');
-      const selector=document.createElement('select');selector.required=true;selector.setAttribute('aria-label','Demande approuvée');
-      const blank=document.createElement('option');blank.value='';blank.textContent='Sélectionnez une demande';selector.append(blank);
-      for(const item of data.demandes.filter(d=>d.status==='approved_pending_provider'&&d.mailbox_state==='waiting_provider')){
-        const option=document.createElement('option');option.value=String(item.user_id);option.textContent=item.proposed_address;selector.append(option);
-      }
-      const send=button('Créer la boîte',()=>{},'primary');send.type='submit';
-      const cancel=button('Annuler',()=>overlay.remove(),'outline');
-      const feedback=text('p','');feedback.setAttribute('role','status');
-      form.append(heading,description,selector,feedback,send,cancel);
-      form.addEventListener('submit',async event=>{event.preventDefault();if(!form.reportValidity())return;
-        if(!window.confirm('Créer manuellement cette boîte confirmée ?'))return;
-        send.disabled=true;try{await requeteAPI(base+'/'+encodeURIComponent(selector.value)+'/manual-provision',{method:'POST',body:JSON.stringify({})});overlay.remove();await load();}
-        catch(error){feedback.textContent=error.message||'Création refusée.';}finally{send.disabled=false;}});
-      dialog.append(form);overlay.append(dialog);overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});
-      document.body.append(overlay);selector.focus();
+      const close=()=>dialog.close();
+      const x=button('Fermer',close,'tmv3-create-close');x.setAttribute('aria-label','Fermer la fenêtre');x.textContent='\u00d7';
+      const art=document.createElement('img');art.src='/images/taskly-mail-empty-compact.svg';art.alt='';art.className='tmv3-create-art';
+      const heading=text('h2','Ajouter une bo\u00eete existante approuv\u00e9e');heading.id='tmv3-create-mail-title';
+      const description=text('p','R\u00e9serv\u00e9 aux demandes approuv\u00e9es et confirm\u00e9es. L\u2019activation reste personnelle et la cr\u00e9ation automatique est inchang\u00e9e.');description.id='tmv3-create-mail-description';description.className='tmv3-create-description';
+      const label=text('label','S\u00e9lectionnez une demande approuv\u00e9e');label.htmlFor='tmv3-create-mail-request';const required=text('span',' *');required.className='tmv3-create-required';required.setAttribute('aria-hidden','true');label.append(required);
+      const selector=document.createElement('select');selector.id='tmv3-create-mail-request';selector.required=true;
+      const blank=document.createElement('option');blank.value='';blank.textContent='S\u00e9lectionnez une demande';selector.append(blank);
+      const eligible=data.demandes.filter(d=>d.status==='approved_pending_provider'&&d.confirmed_at&&d.mailbox_state==='waiting_provider');
+      for(const item of eligible){const option=document.createElement('option');option.value=String(item.user_id);option.textContent=item.proposed_address;selector.append(option);}
+      const note=text('p','Seules les demandes avec le statut \u00ab Approuv\u00e9e \u00bb sont disponibles.');note.className='tmv3-create-note';
+      const feedback=text('p',eligible.length?'':'Aucune demande approuv\u00e9e et confirm\u00e9e ne reste \u00e0 provisionner. Les bo\u00eetes existantes sont conserv\u00e9es.');feedback.className='tmv3-create-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
+      const send=button('Cr\u00e9er la bo\u00eete',()=>{},'tmv3-create-submit');send.type='submit';send.disabled=true;
+      selector.addEventListener('change',()=>{send.disabled=!selector.value;});
+      const cancel=button('Annuler',close,'tmv3-create-cancel');const actions=document.createElement('div');actions.className='tmv3-create-actions';actions.append(send,cancel);
+      form.append(art,heading,description,label,selector,note,feedback,actions);
+      form.addEventListener('submit',event=>{event.preventDefault();if(send.disabled||!form.reportValidity()||!eligible.some(item=>String(item.user_id)===selector.value))return;
+        if(!window.confirm('Cr\u00e9er manuellement cette bo\u00eete confirm\u00e9e ?'))return;
+        void dialogs.submit(dialog,[x,selector,send,cancel],feedback,()=>applyMailboxAction(selector.value,'manual-provision',{}));
+      });
+      dialog.append(x,form);
+      dialogs.display(dialog,selector);
     };
     // Fresh handler on every data reload; keep authorization server-side.
     if(window.__tasklyManualMailHandler)window.removeEventListener('taskly:open-manual-mail',window.__tasklyManualMailHandler);
@@ -65,26 +81,23 @@ document.addEventListener('DOMContentLoaded',async()=>{
   }
   if(!data.demandes.length)root.append(text('p','Aucune boîte sur cette page.'));
   for(const d of data.demandes){
-    const card=document.createElement('section');card.className='panel mt-22 tmv9-mailbox-row';
+    const card=document.createElement('section');card.className='panel mt-22 tmv9-mailbox-row';card.dataset.profile=d.artisan_id==null?'client':'artisan';card.dataset.mailStatus=d.status;card.dataset.mailboxState=d.mailbox_state;
     const body=document.createElement('div');body.className='panel-body';card.append(body);
-    const address=text('h2',d.proposed_address);address.className='tmv9-col-address';body.append(address);
+    const address=text('h2',d.proposed_address);address.className='tmv9-col-address';address.dataset.initial=String(d.proposed_address||'?').charAt(0).toUpperCase();body.append(address);
     const profile=document.createElement('p');profile.className='tmv9-col-profile';profile.append(text('strong',d.artisan_id==null?'Client':'Artisan'),text('small','Compte : '+(d.artisan_id==null?d.user_id:d.artisan_id)));body.append(profile);
     const approved=d.status==='approved_pending_provider';const status=text('span',approved?'✓ Approuvée':d.status==='pending_admin'?'◷ En attente':labels[d.status]||d.status);status.className='tmv9-col-status '+(approved?'is-approved':'');body.append(status);
-    const active=d.mailbox_state==='active';const access=text('span',active?'● Actif':d.mailbox_state==='activation_required'?'◷ À activer':d.mailbox_state==='waiting_provider'?'◷ En attente':'—');access.className='tmv9-col-access'+(active?' is-active':'');body.append(access);
+    const active=d.mailbox_state==='active';const access=text('span',active?'● Actif':d.mailbox_state==='suspended'?'● Désactivé':d.mailbox_state==='activation_required'?'◷ À activer':d.mailbox_state==='waiting_provider'?'◷ En attente':'—');access.className='tmv9-col-access'+(active?' is-active':'');body.append(access);
     const date=text('time',fmtDate(d.requested_at));date.className='tmv9-col-date';if(d.requested_at)date.dateTime=String(d.requested_at);body.append(date);
     const actions=document.createElement('div');actions.className='tmv9-col-actions';
-    const view=button('Voir',()=>details(d),'outline');view.className='tmv9-icon-button';view.replaceChildren(icon('eye'));view.title='Voir la boîte';view.setAttribute('aria-label','Voir '+d.proposed_address);actions.append(view);
+    const view=button('Voir',()=>openMailbox('details',d,view),'outline');view.className='tmv9-icon-button';view.replaceChildren(icon('eye'));view.title='Voir la boîte';view.setAttribute('aria-label','Voir '+d.proposed_address);actions.append(view);
     // Changement de statut autorisé seulement si l'API V10 l'annonce.
     // Les adresses sont réservées automatiquement: aucune édition d'identité côté admin.
-    const edit=button('Modifier',()=>details(d),'outline');edit.className='tmv9-icon-button';edit.replaceChildren(icon('edit'));edit.title='Consulter les paramètres immuables de la boîte';actions.append(edit);
+    const edit=button('Modifier',()=>openMailbox('edit',d,edit),'outline');edit.className='tmv9-icon-button';edit.replaceChildren(icon('edit'));edit.title='Gérer l’accès à la boîte';edit.setAttribute('aria-label','Modifier '+d.proposed_address);actions.append(edit);
     const suspended=d.mailbox_state==='suspended';
     const label=suspended?'Réactiver':'Désactiver';
-    const change=button(label,async()=>{
-      if(!window.confirm((suspended?'Réactiver':'Désactiver')+' la boîte '+d.proposed_address+' ? Les messages seront conservés.'))return;
-      try{await requeteAPI(base+'/'+d.user_id+'/access',{method:'POST',body:JSON.stringify({action:suspended?'restore':'suspend'})});await load();}
-      catch(err){message(err.message||'Opération refusée.');}
-    },'outline');change.className='tmv9-icon-button'+(suspended?'':' is-danger');change.replaceChildren(icon(suspended?'restore':'trash'));
-    change.disabled=!data.adminActionsV10||!approved||!['active','suspended'].includes(d.mailbox_state);
+    const change=button(label,()=>openMailbox('access',d,change),'outline');
+    change.className='tmv9-icon-button'+(suspended?'':' is-danger');change.replaceChildren(icon(suspended?'restore':'trash'));
+    change.disabled=!canChangeAccess(d);
     change.title=change.disabled?'Action indisponible pour cette boîte':label+' (réversible)';change.setAttribute('aria-label',label+' '+d.proposed_address);actions.append(change);
     body.append(actions);
     if(d.status==='approved_pending_provider'&&d.mailbox_state==='waiting_provider'&&data.gatewayConfigured&&!data.autoInternal){const go=button('Provisionner',()=>action(base+'/'+d.user_id+'/provision',{}),'primary');actions.append(go);}
@@ -94,6 +107,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
   if(after!==0)root.append(button('Première page',()=>{after=0;load();},'outline'));
   if(data.next)root.append(button('Page suivante',()=>{after=data.next;load();},'outline'));
  }
- async function load(){try{const data=await requeteAPI(base+(admin?'?after='+after:''));message('');if(admin){adminPage(data);if(data.mailboxStateUnavailable)message('Demandes chargées. État des boîtes temporairement indisponible : aucune action sur les accès.');}else await artisanPage(data.demande,data.gatewayConfigured,data.autoInternal,data.internalMode);}catch(e){message(e.message);}}
+ async function load(){try{const data=admin&&window.TasklyAdminMailboxPagination?await window.TasklyAdminMailboxPagination.loadAll(base):await requeteAPI(base+(admin?'?after='+after:''));message('');if(admin){adminPage(data);if(data.mailboxStateUnavailable)message('Demandes chargées. État des boîtes temporairement indisponible : aucune action sur les accès.');}else await artisanPage(data.demande,data.gatewayConfigured,data.autoInternal,data.internalMode);}catch(e){message(e.message);}}
  await load();
 });

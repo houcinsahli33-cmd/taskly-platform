@@ -1,6 +1,7 @@
 // Ce fichier contient la logique métier liée au formulaire de contact/support.
 
 const contactModel = require("../models/contactModel");
+const suiviPublic = require('../services/supportPublicFollow');
 
 // Envoyer un message au support
 async function envoyerMessageContact(req, res) {
@@ -42,35 +43,53 @@ async function envoyerMessageContact(req, res) {
     }
 }
 
-// Consulter le statut d'un message de contact
+// Conserver le trajet de suivi des espaces connectés sans exposer le dossier au public.
 async function consulterMessageContact(req, res) {
+    res.set('Cache-Control', 'private, no-store');
+    const user = req.session?.utilisateur;
+    if (!user || !['client', 'artisan'].includes(user.role)) {
+        return res.status(403).json({ message: 'Espace client ou artisan requis.' });
+    }
     try {
         const { contactId, email } = req.query;
-
-    if (!contactId || !email) {
-        return res.status(400).json({
-            message: "Le numéro de suivi et l'email sont obligatoires."
-        });
-    }
-
-    const contact = await contactModel.trouverMessageContactParIdEtEmail(contactId, email);
-
-        if (!contact) {
-            return res.status(404).json({
-                message: "Message de contact introuvable."
-            });
+        if (typeof contactId !== 'string' || !/^\d{1,10}$/.test(contactId) || Number(contactId) < 1 ||
+            Number(contactId) > 2147483647 || typeof email !== 'string' || !email || email.length > 254) {
+            return res.status(400).json({ message: "Le numéro de suivi et l'e-mail sont obligatoires." });
         }
-
-        res.status(200).json({
-            contact
-        });
-
+        const contact = await contactModel.trouverMessageContactParIdEtEmail(Number(contactId), email.trim().toLowerCase(), Number(user.id));
+        if (!contact) {
+            return res.status(404).json({ message: "Message de contact introuvable." });
+        }
+        return res.status(200).json({ contact });
     } catch (error) {
-        console.error("Erreur consultation contact :", error.message);
+        return erreurSuivi(res, error);
+    }
+}
 
-        res.status(500).json({
-            message: "Erreur serveur."
-        });
+function erreurSuivi(res, error) {
+    if (error.status === 400) return res.status(400).json({ message: error.message });
+    console.error('Suivi support :', error.code || error.name);
+    return res.status(503).json({ message: 'Suivi du support temporairement indisponible.' });
+}
+
+async function demanderCodeSuivi(req, res) {
+    res.set('Cache-Control', 'private, no-store');
+    try {
+        await suiviPublic.demanderCode(req.body);
+        return res.status(202).json({ message: 'Vérifiez votre boîte e-mail pour retrouver le code.' });
+    } catch (error) {
+        return erreurSuivi(res, error);
+    }
+}
+
+async function confirmerCodeSuivi(req, res) {
+    res.set('Cache-Control', 'private, no-store');
+    try {
+        const suivi = await suiviPublic.verifierCode(req.body);
+        if (suivi) return res.json(suivi);
+        return res.status(400).json({ message: 'Code incorrect ou expiré, ou demande indisponible. Vérifiez vos informations.' });
+    } catch (error) {
+        return erreurSuivi(res, error);
     }
 }
 
@@ -115,5 +134,7 @@ module.exports = {
     envoyerMessageContact,
     mesMessagesSupport,
     detailsMessageSupport,
-    consulterMessageContact
+    consulterMessageContact,
+    demanderCodeSuivi,
+    confirmerCodeSuivi
 };

@@ -30,3 +30,21 @@
 @container(max-width:980px){#tmv3-view-private-v17 .cw-grid{grid-template-columns:minmax(0,36fr) minmax(0,64fr)}#tmv3-view-private-v17 .cw-details{display:none;position:absolute;inset:0 0 0 auto;width:min(340px,100%);z-index:5}#tmv3-view-private-v17 #apv17.apv17-show-details .cw-details{display:block}}
 @container(max-width:700px){#tmv3-view-private-v17 .cw-grid,#tmv3-view-private-v17 #apv17.apv17-show-details .cw-grid{grid-template-columns:minmax(0,1fr)}#tmv3-view-private-v17 .cw-thread{display:none}#tmv3-view-private-v17 #apv17.cw-has-selection .cw-list{display:none}#tmv3-view-private-v17 #apv17.cw-has-selection .cw-thread{display:flex}#tmv3-view-private-v17 .cw-back{display:grid}#tmv3-view-private-v17 .cw-thread-actions{gap:4px}#tmv3-view-private-v17 .cw-thread-actions .cw-icon-btn{width:31px;height:31px}#tmv3-view-private-v17 .cw-composer{gap:5px;padding:9px 8px}#tmv3-view-private-v17 .cw-composer>.cw-icon-btn{width:34px}#tmv3-view-private-v17 .cw-send{padding:10px;font-size:12px}}
 #tmv3-tab-private-v17 .apv17-unread-badge:not([hidden]){background:#cf2938;color:white;border-radius:20px;padding:2px 6px;font-size:11px}
+
+/* Match the validated artisan composition inside the administrative container. */
+#tmv3-view-private-v17 #apv17-search .cw-search{position:relative;padding-right:42px}
+#tmv3-view-private-v17 #apv17-search .apv17-search-submit{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:32px;height:32px;padding:5px;border:0;border-radius:9px;background:transparent;color:#087f63;cursor:pointer}
+#tmv3-view-private-v17 .apv17-search-submit svg{width:20px;height:20px}
+#tmv3-view-private-v17 #apv17-query{padding:0!important;min-height:30px;border:0!important;box-shadow:none!important}
+#tmv3-view-private-v17 #apv17-query:focus-visible{outline:0}
+#tmv3-view-private-v17 #apv17-search .cw-search:focus-within{outline:2px solid #00866d;outline-offset:2px}
+#tmv3-view-private-v17 #apv17-send{font-size:0;min-width:46px;min-height:46px;justify-content:center;padding:11px}
+#tmv3-view-private-v17 #apv17-send svg{width:23px;height:23px}
+#tmv3-view-private-v17 #apv17-message{min-height:44px!important;max-height:130px;resize:none}
+#tmv3-view-private-v17 #apv17 .cw-heading{margin-bottom:18px}
+#tmv3-view-private-v17 #apv17 .cw-profile-row strong{font-size:1rem;overflow-wrap:anywhere}
+#tmv3-view-private-v17 .apv17-security summary{font-size:.875rem;font-weight:650;color:#315d4b;cursor:pointer;line-height:1.5;padding:8px 0}
+#tmv3-view-private-v17 .apv17-security[open] .cw-detail-block{margin-top:12px}
+#tmv3-view-private-v17 .apv17-security :is(p,label,code){font-size:.8125rem;line-height:1.5}
+#tmv3-view-private-v17 #apv17-refresh{font-size:.8125rem}
+#tmv3-view-private-v17 #apv17-verify-button{font-size:.875rem;border-radius:10px;min-height:40px}

@@ -6,54 +6,75 @@
   const keys = ['email', 'facebook', 'instagram', 'twitter', 'linkedin'];
   const socials = {facebook:'Facebook', instagram:'Instagram', twitter:'X', linkedin:'LinkedIn'};
   const socialLink = value => {
+    value = String(value||'').trim();
     try {
-      const url=new URL(String(value||''));
-      return url.protocol==='https:' && !url.username && !url.password && url.hostname && !/\s/.test(value) ? url.href : null;
+      const url=new URL(value);
+      return url.protocol==='https:' && !url.username && !url.password && url.hostname.includes('.') && !/[\s<>]/.test(value) && value.length<=500 ? url.href : null;
     } catch {return null;}
   };
-  function showPreview(){
+  function showPreview(publicSettings){
     const form=$('site-settings-form');if(!form)return;
-    const email=String(form.elements.namedItem('email')?.value||'').trim();
+    const emailField=form.elements.namedItem('email');
+    const email=String(publicSettings?.email??emailField.value).trim();
+    const emailValide=email.length<=254 && /^[^\s@<>]{1,64}@[^\s@<>]+\.[^\s@<>]{2,}$/.test(email);
+    if(!publicSettings)emailField.setCustomValidity(email&&!emailValide?'Saisissez une adresse e-mail de contact valide.':'');
     const contact=$('t-preview-email');
     if(contact){
-      contact.textContent=/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)?email:'Adresse e-mail à renseigner';
+      contact.textContent=emailValide?email:'Adresse e-mail à renseigner';
       contact.removeAttribute('href');
       if(email===contact.textContent)contact.href='mailto:'+email;
     }
     const target=$('t-preview-social');if(!target)return;
     target.replaceChildren();let count=0;
     Object.entries(socials).forEach(([name,label])=>{
-      const url=socialLink(form.elements.namedItem(name)?.value);
+      const champ=form.elements.namedItem(name);
+      const valeur=String(publicSettings?.[name]??champ.value).trim();
+      const url=socialLink(valeur);
+      if(!publicSettings)champ.setCustomValidity(valeur&&!url?'Utilisez une URL HTTPS publique sans identifiants.':'');
       if(!url)return;
-      const link=document.createElement('a');link.href=url;link.textContent=label;link.target='_blank';link.rel='noopener noreferrer';target.append(link);count++;
+      const link=document.createElement('a');
+      const image=document.createElement('img');
+      image.src='/images/icons/'+name+'.png';image.alt='';
+      link.href=url;link.setAttribute('aria-label',label);link.title=label;link.target='_blank';link.rel='noopener noreferrer';
+      link.append(image);target.append(link);count++;
     });
     if(!count){const placeholder=document.createElement('span');placeholder.className='t-admin-placeholder-social';placeholder.textContent='Liens à renseigner';target.append(placeholder);}
   }
-  async function loadPublicSettings(resetForm=false){
-    const {parametres}=await requeteAPI('/api/site-settings');
-    const form=$('site-settings-form');
-    if(resetForm && form){
-      keys.forEach(key=>{const field=form.elements.namedItem(key);if(field)field.value=parametres?.[key]||'';});
-    }
-    showPreview();
-  }
   function sitePage(){
     const form=$('site-settings-form');if(!form)return;
+    const fieldset=form.querySelector('fieldset');
     $('t-admin-year').textContent=String(new Date().getFullYear());
-    form.addEventListener('input',showPreview);
-    form.addEventListener('change',showPreview);
-    $('site-settings-reload')?.addEventListener('click',async event=>{
-      const button=event.currentTarget;button.disabled=true;
-      try {await loadPublicSettings(true);$('site-settings-status').textContent='Dernières coordonnées enregistrées rechargées.';}
-      catch(error){$('site-settings-status').textContent=error.message;}
-      finally{button.disabled=false;}
+    form.addEventListener('input',()=>showPreview());
+    form.addEventListener('change',()=>showPreview());
+    $('site-settings-reload')?.addEventListener('click',async()=>{
+      if(fieldset.disabled)return;
+      const status=$('site-settings-status');
+      fieldset.disabled=true;
+      status.classList.remove('error');
+      try {
+        const {parametres}=await requeteAPI('/api/admin-settings/site');
+        keys.forEach(key=>{form.elements.namedItem(key).value=parametres[key]||'';});
+        showPreview();
+        status.textContent='Dernières coordonnées enregistrées rechargées.';
+      }
+      catch(error){status.textContent=error.message;status.classList.add('error');}
+      finally{fieldset.disabled=false;}
     });
-    // site-settings.js est volontairement conserve : seul lui peut enregistrer, avec l'API admin.
-    loadPublicSettings(false).catch(()=>{showPreview();});
-    // Les champs sont hydrates par le script local site-settings.js, puis apercu par l'evenement input.
-    const observer=new MutationObserver(()=>showPreview());
-    const fs=form.querySelector('fieldset');
-    if(fs)observer.observe(fs,{attributes:true,attributeFilter:['disabled']});
+    showPreview();
+    let formCharge = !fieldset.disabled;
+    // Les valeurs chargées ou enregistrées par site-settings.js rafraîchissent aussi l’aperçu.
+    const observer=new MutationObserver(()=>{
+      if(fieldset.disabled)return;
+      formCharge=true;
+      showPreview();
+    });
+    observer.observe(fieldset,{attributes:true,attributeFilter:['disabled']});
+    if(!formCharge){
+      // L’aperçu peut déjà montrer le pied de page public pendant le chargement du formulaire principal.
+      requeteAPI('/api/site-settings').then(({parametres})=>{
+        if(!formCharge && fieldset.disabled)showPreview(parametres);
+      }).catch(()=>{});
+    }
   }
   function text(id,value){const target=$(id);if(target)target.textContent=String(value===null||value===undefined||value===''?'—':value);}
   function accountDetails(compte){

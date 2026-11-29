@@ -44,6 +44,15 @@ Ne le partagez avec personne.`;
 
         subject = 'Code de connexion administration Taskly';
 
+    } else if (usage === 'support_follow') {
+
+        subject = 'Code de consultation du support Taskly';
+        text = `Votre code de consultation : ${code}
+
+Il expire dans 3 minutes. Vous disposez de 3 tentatives.
+Si vous n'avez pas demandé cette consultation, ignorez cet e-mail.
+Ne partagez ce code avec personne.`;
+
     } else if (usage === 'password_reset') {
 
         subject = 'Réinitialisation de votre mot de passe Taskly';

@@ -35,3 +35,7 @@ server/private_uploads/
 *.pfx
 *.bak
 *.dump
+
+# Local reference video analysis; never deployed
+.local-video-tools/
+.local-video-review/

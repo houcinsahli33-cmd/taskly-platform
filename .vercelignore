@@ -8,3 +8,7 @@ server/.env.*
 *.zip
 *.patch
 .taskly-private/
+
+# Local reference video analysis; never deployed
+.local-video-tools/
+.local-video-review/

@@ -6,9 +6,10 @@
   <title>Suivi message support - Taskly</title>
   <link rel="icon" type="image/svg+xml" href="/images/icons/favicon.svg">
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/public-support-follow.css?v=1">
   <script defer src="/js/api.js"></script>
   <script defer src="/js/auth.js"></script>
-  <script defer src="/js/contact.js"></script>
+  <script defer src="/js/public-support-follow.js?v=1"></script>
 </head>
 <body class="support-auth-page" data-active="contact">
   <div id="site-header"></div>
@@ -27,21 +28,19 @@
           <h2>Suivre un message</h2>
         <p class="muted mb-20">Consultez le statut de votre demande support avec votre numéro de suivi.</p>
 
-          <form id="follow-form" class="grid" novalidate>
+          <form id="follow-form" class="grid">
             <label>
               <span class="field-label">Numéro de suivi</span>
-              <input class="form-control" id="follow-id" required placeholder="Exemple : 12">
+              <input class="form-control" id="follow-id" required placeholder="Exemple : 12" inputmode="numeric" pattern="[0-9]{1,10}">
             </label>
 
             <label>
               <span class="field-label">Email</span>
-              <input class="form-control" id="follow-email" type="email" required placeholder="Adresse e-mail">
+              <input class="form-control" id="follow-email" type="email" required placeholder="Adresse e-mail" autocomplete="email" maxlength="254">
             </label>
 
             <button class="btn primary block" type="submit">Consulter le statut</button>
           </form>
-
-          <div id="follow-result" class="support-follow-result"></div>
 
           <p class="auth-small-link">Vous souhaitez envoyer un nouveau message ? <a href="/contact.html">Contacter le support</a></p>
         </div>
@@ -49,5 +48,39 @@
     </section>
   </main>
   <div id="site-footer"></div>
+  <dialog id="public-follow-dialog" aria-labelledby="public-follow-title" aria-describedby="public-follow-intro">
+    <header class="public-follow-head">
+      <span class="public-follow-symbol" aria-hidden="true"><svg><use href="/images/icons/client-workspace-actions.svg#i-chat"></use></svg></span>
+      <div>
+        <h2 id="public-follow-title" tabindex="-1">Suivi de votre demande</h2>
+        <p id="public-follow-intro">Consultez le statut et l’historique de vos échanges.</p>
+      </div>
+      <form method="dialog"><button class="public-follow-x" type="submit" aria-label="Fermer la fenêtre">×</button></form>
+    </header>
+    <section class="public-follow-body">
+      <form id="public-follow-code-form" hidden>
+        <label for="public-follow-code">Code de vérification</label>
+        <input id="public-follow-code" class="form-control" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+        <div class="public-follow-actions">
+          <button type="submit" class="btn primary">Vérifier le code</button>
+          <button type="button" id="public-follow-resend" class="btn outline">Renvoyer le code</button>
+        </div>
+      </form>
+      <p id="public-follow-feedback" role="status" aria-live="polite" hidden></p>
+      <div id="public-follow-result" hidden>
+        <dl class="public-follow-meta">
+          <div><dt>N° de suivi</dt><dd id="public-follow-id"></dd></div>
+          <div><dt>Créée le</dt><dd id="public-follow-date"></dd></div>
+          <div><dt>Statut</dt><dd id="public-follow-status" class="public-follow-badge"></dd></div>
+        </dl>
+        <p class="public-follow-subject" id="public-follow-subject"></p>
+        <ol id="public-follow-progress" class="public-follow-progress" aria-label="Progression de la demande"></ol>
+        <h3 class="public-follow-exchanges"><svg aria-hidden="true"><use href="/images/icons/client-workspace-actions.svg#i-chat"></use></svg><span id="public-follow-exchange-count">Échanges</span></h3>
+        <ol id="public-follow-messages" class="public-follow-messages"></ol>
+        <p id="public-follow-empty" hidden>Aucune réponse de l’administration pour le moment.</p>
+      </div>
+    </section>
+    <form method="dialog" class="public-follow-bottom"><button type="submit" class="btn outline">Fermer</button></form>
+  </dialog>
 </body>
 </html>

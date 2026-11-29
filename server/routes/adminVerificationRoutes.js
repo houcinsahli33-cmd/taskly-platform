@@ -88,7 +88,7 @@ router.get('/artisans/:id/documents', async (req,res) => {
   try {
     const [exists] = await db.query('SELECT id FROM artisans WHERE id=?',[id]);
     if (!exists.length) return sansCache(res).status(404).json({message:'Dossier introuvable.'});
-    const [documents] = await db.query('SELECT id,type_document,original_name,media_type,created_at FROM artisan_documents WHERE artisan_id=? ORDER BY id DESC',[id]);
+    const [documents] = await db.query('SELECT id,type_document,original_name,media_type,taille,created_at FROM artisan_documents WHERE artisan_id=? ORDER BY id DESC',[id]);
     const [support] = await db.query(`SELECT id,message,statut,created_at FROM contacts_support
       WHERE user_id=(SELECT user_id FROM artisans WHERE id=?) AND contexte='artisan_activation'
       ORDER BY id DESC LIMIT 30`,[id]);
@@ -138,21 +138,34 @@ router.put('/artisans/:id/decision',async(req,res)=>{
   try {
     conn=await db.getConnection();
     await conn.beginTransaction();
-    const [rows]=await conn.query('SELECT a.id,a.user_id,a.verification_statut,u.email,u.prenom FROM artisans a JOIN users u ON u.id=a.user_id WHERE a.id=? FOR UPDATE',[id]);
+    const [rows]=await conn.query(`SELECT a.id,a.user_id,a.verification_statut,u.email,u.prenom,u.statut_compte,u.motif_blocage,
+      u.date_blocage,CURRENT_TIMESTAMP AS decision_at FROM artisans a JOIN users u ON u.id=a.user_id WHERE a.id=? FOR UPDATE`,[id]);
     if(!rows[0]){await conn.rollback();return sansCache(res).status(404).json({message:'Artisan introuvable.'});}
     if(statut==='approuve'){
       const [types]=await conn.query('SELECT DISTINCT type_document FROM artisan_documents WHERE artisan_id=?',[id]);
       const connus=new Set(types.map(x=>x.type_document));
       if(!['diplome','certificat'].some(t=>connus.has(t))){await conn.rollback();return sansCache(res).status(400).json({message:'Diplôme ou certificat requis.'});}
     }
-    await conn.query('UPDATE artisans SET verification_statut=?,verification_commentaire=? WHERE id=?',[statut,commentaire||null,id]);
-    await conn.query('INSERT INTO verification_audit (artisan_id,admin_user_id,ancien_statut,nouveau_statut,commentaire) VALUES (?,?,?,?,?)',
-      [id,req.session.utilisateur.id,rows[0].verification_statut,statut,commentaire||null]);
     const compte=rows[0];
-    await conn.query("UPDATE users SET statut_compte=?,motif_blocage=?,date_blocage=?,admin_session_version=admin_session_version+1 WHERE id=? AND role='artisan'",
-      [statut==='refuse'?'bloque':'actif',statut==='refuse'?commentaire:null,statut==='refuse'?new Date():null,compte.user_id]);
-    const sujet=statut==='approuve'?'Taskly — compte artisan activé':statut==='refuse'?'Taskly — compte artisan bloqué':'Taskly — complément demandé';
-    const corps=statut==='approuve'?`Bonjour ${compte.prenom}, votre compte artisan est activé. Connectez-vous avec votre e-mail, votre mot de passe et le code de confirmation.`:
+    let conserverBlocage=compte.statut_compte==='bloque';
+    if(conserverBlocage && compte.verification_statut==='refuse' && compte.date_blocage && compte.motif_blocage){
+      // Un refus du dossier est la seule décision qui peut lever son propre blocage.
+      const [historique]=await conn.query(`SELECT nouveau_statut,commentaire,created_at FROM verification_audit
+        WHERE artisan_id=? ORDER BY id DESC LIMIT 1`,[id]);
+      const derniereDecision=historique[0];
+      conserverBlocage=!(derniereDecision?.nouveau_statut==='refuse' && derniereDecision.commentaire===compte.motif_blocage &&
+        new Date(derniereDecision.created_at).getTime()===new Date(compte.date_blocage).getTime());
+    }
+    await conn.query('UPDATE artisans SET verification_statut=?,verification_commentaire=? WHERE id=?',[statut,commentaire||null,id]);
+    await conn.query('INSERT INTO verification_audit (artisan_id,admin_user_id,ancien_statut,nouveau_statut,commentaire,created_at) VALUES (?,?,?,?,?,?)',
+      [id,req.session.utilisateur.id,compte.verification_statut,statut,commentaire||null,compte.decision_at]);
+    const statutCompte=conserverBlocage||statut==='refuse'?'bloque':'actif';
+    if(!conserverBlocage){
+      await conn.query("UPDATE users SET statut_compte=?,motif_blocage=?,date_blocage=?,admin_session_version=admin_session_version+1 WHERE id=? AND role='artisan'",
+        [statutCompte,statut==='refuse'?commentaire:null,statut==='refuse'?compte.decision_at:null,compte.user_id]);
+    }
+    const sujet=statut==='approuve'?`Taskly — ${conserverBlocage?'dossier artisan validé':'compte artisan activé'}`:statut==='refuse'?'Taskly — compte artisan bloqué':'Taskly — complément demandé';
+    const corps=statut==='approuve'?`Bonjour ${compte.prenom}, ${conserverBlocage?'votre dossier artisan est validé. Le blocage de votre compte reste en vigueur.':'votre compte artisan est activé. Connectez-vous avec votre e-mail, votre mot de passe et le code de confirmation.'}`:
       `Bonjour ${compte.prenom}, ${statut==='refuse'?'votre compte artisan est bloqué':'votre dossier nécessite un complément'}. Motif : ${commentaire}. Depuis la connexion, vérifiez vos identifiants et votre code e-mail pour contacter le support.`;
     let notificationId=null;
     if(notifier){
@@ -162,7 +175,7 @@ router.put('/artisans/:id/decision',async(req,res)=>{
     await conn.commit();
     const emailEnvoye=notificationId?await require('../services/accountNotifications').envoyer(notificationId).catch(()=>false):false;
     const message=!notifier?'Décision enregistrée sans notification e-mail.':emailEnvoye?'Décision enregistrée et e-mail envoyé.':'Décision enregistrée. E-mail en attente : utilisez Réessayer dans le dossier.';
-    return sansCache(res).json({message,emailEnvoye});
+    return sansCache(res).json({message:conserverBlocage?`${message} Le blocage du compte est conservé.`:message,emailEnvoye,statutCompte});
   }catch(e){if(conn) await conn.rollback().catch(()=>{});return erreur(res,e,'décision');}
   finally{if(conn)conn.release();}
 });
